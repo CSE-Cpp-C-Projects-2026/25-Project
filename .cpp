@@ -1,0 +1,411 @@
+//Warehouse Inventory and goods dispatch management system
+#include <iostream>
+#include <string>
+#include <fstream>
+#include <limits>
+#include <algorithm>
+using namespace std;
+
+const int MAX_ITEMS = 100;
+class Item {
+private:
+    int id;
+    string description;
+    string unit;
+    string batch;
+    int reorderLevel;
+    string storage;
+
+public:
+    Item() {
+        id = 0;
+        reorderLevel = 0;
+    }
+    Item(int i, string d, string u, string b, int r, string s)
+        : id(i), description(d), unit(u), batch(b), reorderLevel(r), storage(s) {
+    }
+
+    int getId() { return id; }
+    string getDescription() { return description; }
+    string getUnit() { return unit; }
+    string getBatch() { return batch; }
+    int getReorderLevel() { return reorderLevel; }
+    string getStorage() { return storage; }
+    void setDescription(string d) { description = d; }
+    void setReorderLevel(int r) { reorderLevel = r; }
+
+    void display() {
+        cout << "ID: " << id << endl;
+        cout << "Description: " << description << endl;
+        cout << "Unit: " << unit << endl;
+        cout << "Batch: " << batch << endl;
+        cout << "Reorder level: " << reorderLevel << endl;
+        cout << "Storage: " << storage << endl;
+    }
+};
+
+int itemCount = 0;
+Item items[MAX_ITEMS];
+int stock[MAX_ITEMS] = {0};
+
+int searchItem(int id)
+{
+    for(int i = 0; i < itemCount; i++)
+    {
+        if(items[i].getId() == id)
+            return i;
+    }
+
+    return -1;
+}
+void addItem()
+{
+    if (itemCount >= MAX_ITEMS)
+    {
+        cout << "Warehouse is full!\n";
+        return;
+    }
+
+    int id = readNumber("Enter Item ID: ", 1);
+
+    if (searchItem(id) != -1)
+    {
+        cout << "Item ID already exists!\n";
+        return;
+    }
+
+    string description = readText("Enter Description: ");
+    string unit = readText("Enter Unit: ");
+    string batch = readText("Enter Batch: ");
+
+    int reorder = readNumber("Enter Reorder Level: ", 0);
+
+    string storage = readText("Enter Storage Location: ");
+
+    items[itemCount] = Item(id, description, unit,
+                            batch, reorder, storage);
+
+    stock[itemCount] = 0;
+    itemCount++;
+
+    cout << "Item added successfully!\n";
+
+    saveDayOneData();
+}
+
+// Displays all registered items.
+void displayItems()
+{
+    if (itemCount == 0)
+    {
+        cout << "No items registered yet.\n";
+        return;
+    }
+
+    cout << "\n========== ITEM DETAILS ==========\n";
+
+    for (int i = 0; i < itemCount; i++)
+    {
+        items[i].display();
+        cout << "Available stock: " << stock[i] << "\n";
+        cout << "----------------------------------\n";
+    }
+}
+
+// Updates existing item details.
+void updateItem()
+{
+    int id = readNumber("Enter item ID to update: ", 1);
+    int index = searchItem(id);
+
+    if (index == -1)
+    {
+        cout << "Item not found.\n";
+        return;
+    }
+
+    string description = readText("Enter new description: ");
+    int reorder = readNumber("Enter new reorder level: ", 0);
+
+    items[index].setDescription(description);
+    items[index].setReorderLevel(reorder);
+
+    cout << "Item updated successfully!\n";
+}
+
+// Adds a new warehouse location.
+void addLocation()
+{
+    if (locationCount == MAX_LOCATIONS)
+    {
+        cout << "Location storage is full!\n";
+        return;
+    }
+
+    string id = readText("Enter location ID: ");
+
+    for (int i = 0; i < locationCount; i++)
+    {
+        if (locations[i].locationId == id)
+        {
+            cout << "Location ID already exists!\n";
+            return;
+        }
+    }
+
+    locations[locationCount].locationId = id;
+    locations[locationCount].zone = readText("Enter zone: ");
+    locations[locationCount].rack = readText("Enter rack: ");
+    locations[locationCount].bin = readText("Enter bin: ");
+
+    locations[locationCount].capacity =
+        readNumber("Enter bin capacity: ", 1);
+
+    locationCount++;
+
+    cout << "Storage location added successfully!\n";
+}
+
+// Displays all storage locations.
+void displayLocations()
+{
+    if (locationCount == 0)
+    {
+        cout << "No storage locations registered.\n";
+        return;
+    }
+
+    cout << "\nLOCATION ID\tZONE\tRACK\tBIN\tCAPACITY\n";
+
+    for (int i = 0; i < locationCount; i++)
+    {
+        cout << locations[i].locationId << "\t\t"
+             << locations[i].zone << "\t"
+             << locations[i].rack << "\t"
+             << locations[i].bin << "\t"
+             << locations[i].capacity << "\n";
+    }
+}
+
+// Registers a new supplier.
+void addSupplier()
+{
+    if (supplierCount == MAX_SUPPLIERS)
+    {
+        cout << "Supplier storage is full!\n";
+        return;
+    }
+
+    int id = readNumber("Enter supplier ID: ", 1);
+
+    for (int i = 0; i < supplierCount; i++)
+    {
+        if (suppliers[i].supplierId == id)
+        {
+            cout << "Supplier ID already exists!\n";
+            return;
+        }
+    }
+
+    suppliers[supplierCount].supplierId = id;
+
+    suppliers[supplierCount].name =
+        readText("Enter supplier name: ");
+
+    suppliers[supplierCount].contact =
+        readText("Enter supplier contact: ");
+
+    supplierCount++;
+
+    cout << "Supplier registered successfully!\n";
+}
+
+// Displays registered suppliers.
+void displaySuppliers()
+{
+    if (supplierCount == 0)
+    {
+        cout << "No suppliers registered yet.\n";
+        return;
+    }
+
+    cout << "\nSUPPLIER ID\tNAME\t\tCONTACT\n";
+
+    for (int i = 0; i < supplierCount; i++)
+    {
+        cout << suppliers[i].supplierId << "\t\t"
+             << suppliers[i].name << "\t\t"
+             << suppliers[i].contact << "\n";
+    }
+}
+// Sorts items by Item ID using bubble sort.
+void sortItems()
+{
+    if (itemCount == 0)
+    {
+        cout << "No items available for sorting.\n";
+        return;
+    }
+
+    for (int i = 0; i < itemCount - 1; i++)
+    {
+        for (int j = 0; j < itemCount - i - 1; j++)
+        {
+            if (items[j].getId() > items[j + 1].getId())
+            {
+                swap(items[j], items[j + 1]);
+                swap(stock[j], stock[j + 1]);
+            }
+        }
+    }
+
+    cout << "Items sorted by Item ID successfully!\n";
+    displayItems();
+}
+
+// Saves Day 1 master records in text files.
+void saveDayOneData()
+{
+    ofstream itemFile("items_day1.txt");
+    ofstream locationFile("locations_day1.txt");
+    ofstream supplierFile("suppliers_day1.txt");
+
+    if (!itemFile || !locationFile || !supplierFile)
+    {
+        cout << "Unable to open files for saving.\n";
+        return;
+    }
+
+    itemFile << itemCount << "\n";
+
+    for (int i = 0; i < itemCount; i++)
+    {
+        itemFile << items[i].getId() << "|"
+                 << items[i].getDescription() << "|"
+                 << items[i].getUnit() << "|"
+                 << items[i].getBatch() << "|"
+                 << items[i].getReorderLevel() << "|"
+                 << items[i].getStorage() << "|"
+                 << stock[i] << "\n";
+    }
+
+    locationFile << locationCount << "\n";
+
+    for (int i = 0; i < locationCount; i++)
+    {
+        locationFile << locations[i].locationId << "|"
+                     << locations[i].zone << "|"
+                     << locations[i].rack << "|"
+                     << locations[i].bin << "|"
+                     << locations[i].capacity << "\n";
+    }
+
+    supplierFile << supplierCount << "\n";
+
+    for (int i = 0; i < supplierCount; i++)
+    {
+        supplierFile << suppliers[i].supplierId << "|"
+                     << suppliers[i].name << "|"
+                     << suppliers[i].contact << "\n";
+    }
+
+    cout << "Day 1 records saved successfully!\n";
+}
+
+// Displays the main menu.
+void showMenu()
+{
+    cout << "\n===== WAREHOUSE INVENTORY MANAGEMENT =====\n";
+    cout << "1. Add new item\n";
+    cout << "2. Search item\n";
+    cout << "3. Display all items\n";
+    cout << "4. Update item\n";
+    cout << "5. Add storage location\n";
+    cout << "6. Display storage locations\n";
+    cout << "7. Register supplier\n";
+    cout << "8. Display suppliers\n";
+    cout << "9. Save records\n";
+    cout << "10. Sort items by ID\n";
+    cout << "0. Save and exit\n";
+    cout << "==========================================\n";
+}
+
+// Main function.
+int main()
+{
+    int choice;
+
+    do
+    {
+        showMenu();
+
+        choice = readNumber("Enter your choice: ", 0);
+
+        switch (choice)
+        {
+            case 1:
+                addItem();
+                break;
+
+            case 2:
+            {
+                int id = readNumber("Enter item ID: ", 1);
+                int index = searchItem(id);
+
+                if (index == -1)
+                    cout << "Item not found.\n";
+                else
+                {
+                    items[index].display();
+                    cout << "Available stock: "
+                         << stock[index] << "\n";
+                }
+                break;
+            }
+
+            case 3:
+                displayItems();
+                break;
+
+            case 4:
+                updateItem();
+                break;
+
+            case 5:
+                addLocation();
+                break;
+
+            case 6:
+                displayLocations();
+                break;
+
+            case 7:
+                addSupplier();
+                break;
+
+            case 8:
+                displaySuppliers();
+                break;
+
+            case 9:
+                saveDayOneData();
+                break;
+            
+            case 10:
+                sortItems();
+                break;
+                
+            case 0:
+                saveDayOneData();
+                cout << "Program closed. Thank you!\n";
+                break;
+
+            default:
+                cout << "Invalid menu option. Try again.\n";
+        }
+
+    } while (choice != 0);
+
+    return 0;
+}
+
