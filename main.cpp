@@ -3,6 +3,7 @@
 #include <string>
 #include <fstream>
 #include <limits>
+#include <algorithm>
 using namespace std;
 
 const int MAX_ITEMS = 100;
@@ -57,51 +58,29 @@ int searchItem(int id)
 
     return -1;
 }
-
 void addItem()
 {
-    if(itemCount == MAX_ITEMS)
+    if (itemCount >= MAX_ITEMS)
     {
-        cout << "Warehouse is full!" << endl;
+        cout << "Warehouse is full!\n";
         return;
     }
 
-    int id, reorder;
-    string description, unit, batch, storage;
+    int id = readNumber("Enter Item ID: ", 1);
 
-    cout << "Enter Item ID: ";
-    cin >> id;
-
-    if(searchItem(id) != -1)
+    if (searchItem(id) != -1)
     {
-        cout << "Item ID already exists!" << endl;
+        cout << "Item ID already exists!\n";
         return;
     }
 
-    cin.ignore();
+    string description = readText("Enter Description: ");
+    string unit = readText("Enter Unit: ");
+    string batch = readText("Enter Batch: ");
 
-    cout << "Enter Description: ";
-    getline(cin, description);
+    int reorder = readNumber("Enter Reorder Level: ", 0);
 
-    cout << "Enter Unit: ";
-    getline(cin, unit);
-
-    cout << "Enter Batch: ";
-    getline(cin, batch);
-
-    cout << "Enter Reorder Level: ";
-    cin >> reorder;
-
-    if(reorder < 0)
-    {
-        cout << "Invalid reorder level!" << endl;
-        return;
-    }
-
-    cin.ignore();
-
-    cout << "Enter Storage Location: ";
-    getline(cin, storage);
+    string storage = readText("Enter Storage Location: ");
 
     items[itemCount] = Item(id, description, unit,
                             batch, reorder, storage);
@@ -109,73 +88,9 @@ void addItem()
     stock[itemCount] = 0;
     itemCount++;
 
-    cout << "Item added successfully!" << endl;
-}
+    cout << "Item added successfully!\n";
 
-// Additional records used in Day 1.
-
-const int MAX_LOCATIONS = 100;
-const int MAX_SUPPLIERS = 100;
-
-struct Location
-{
-    string locationId;
-    string zone;
-    string rack;
-    string bin;
-    int capacity;
-};
-
-struct Supplier
-{
-    int supplierId;
-    string name;
-    string contact;
-};
-
-Location locations[MAX_LOCATIONS];
-Supplier suppliers[MAX_SUPPLIERS];
-
-int locationCount = 0;
-int supplierCount = 0;
-
-// Safely reads an integer from the user.
-int readNumber(const string& message, int minimum)
-{
-    int value;
-
-    while (true)
-    {
-        cout << message;
-
-        if (cin >> value && value >= minimum)
-        {
-            cin.ignore(numeric_limits<streamsize>::max(), '\n');
-            return value;
-        }
-
-        cout << "Invalid input. Please try again.\n";
-
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-    }
-}
-
-// Reads a mandatory text field.
-string readText(const string& message)
-{
-    string value;
-
-    while (true)
-    {
-        cout << message;
-        getline(cin, value);
-
-        if (value.find_first_not_of(" \t") != string::npos)
-            return value;
-
-        cout << "This field cannot be empty.\n";
-    }
+    saveDayOneData();
 }
 
 // Displays all registered items.
@@ -323,6 +238,30 @@ void displaySuppliers()
              << suppliers[i].contact << "\n";
     }
 }
+// Sorts items by Item ID using bubble sort.
+void sortItems()
+{
+    if (itemCount == 0)
+    {
+        cout << "No items available for sorting.\n";
+        return;
+    }
+
+    for (int i = 0; i < itemCount - 1; i++)
+    {
+        for (int j = 0; j < itemCount - i - 1; j++)
+        {
+            if (items[j].getId() > items[j + 1].getId())
+            {
+                swap(items[j], items[j + 1]);
+                swap(stock[j], stock[j + 1]);
+            }
+        }
+    }
+
+    cout << "Items sorted by Item ID successfully!\n";
+    displayItems();
+}
 
 // Saves Day 1 master records in text files.
 void saveDayOneData()
@@ -386,6 +325,7 @@ void showMenu()
     cout << "7. Register supplier\n";
     cout << "8. Display suppliers\n";
     cout << "9. Save records\n";
+    cout << "10. Sort items by ID\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -450,7 +390,11 @@ int main()
             case 9:
                 saveDayOneData();
                 break;
-
+            
+            case 10:
+                sortItems();
+                break;
+                
             case 0:
                 saveDayOneData();
                 cout << "Program closed. Thank you!\n";
