@@ -47,6 +47,9 @@ public:
 int itemCount = 0;
 Item items[MAX_ITEMS];
 int stock[MAX_ITEMS] = {0};
+int readNumber(const string& message, int minimum);
+string readText(const string& message);
+void saveDayOneData();
 
 int searchItem(int id)
 {
@@ -131,6 +134,8 @@ void updateItem()
     items[index].setReorderLevel(reorder);
 
     cout << "Item updated successfully!\n";
+    saveDayOneData();
+
 }
 
 // Adds a new warehouse location.
@@ -162,7 +167,7 @@ void addLocation()
         readNumber("Enter bin capacity: ", 1);
 
     locationCount++;
-
+    saveDayOneData();
     cout << "Storage location added successfully!\n";
 }
 
@@ -216,7 +221,7 @@ void addSupplier()
         readText("Enter supplier contact: ");
 
     supplierCount++;
-
+    saveDayOneData();
     cout << "Supplier registered successfully!\n";
 }
 
