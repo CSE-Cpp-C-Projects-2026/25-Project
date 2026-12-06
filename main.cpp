@@ -7,6 +7,36 @@
 using namespace std;
 
 const int MAX_ITEMS = 100;
+
+// Maximum number of warehouse locations and suppliers
+const int MAX_LOCATIONS = 100;
+const int MAX_SUPPLIERS = 100;
+
+// Warehouse location details
+struct Location
+{
+    string locationId;
+    string zone;
+    string rack;
+    string bin;
+    int capacity;
+};
+
+// Supplier details
+struct Supplier
+{
+    int supplierId;
+    string name;
+    string contact;
+};
+
+// Global location and supplier records
+int locationCount = 0;
+Location locations[MAX_LOCATIONS];
+
+int supplierCount = 0;
+Supplier suppliers[MAX_SUPPLIERS];
+
 class Item {
 private:
     int id;
@@ -266,6 +296,54 @@ void sortItems()
 
     cout << "Items sorted by Item ID successfully!\n";
     displayItems();
+}
+
+int readNumber(const string& message, int minimum)
+{
+    int value;
+
+    while (true)
+    {
+        cout << message;
+        cin >> value;
+
+        if (cin.fail())
+        {
+            cout << "Invalid input! Enter a number.\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        }
+        else if (value < minimum)
+        {
+            cout << "Value must be at least "
+                 << minimum << ".\n";
+        }
+        else
+        {
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            return value;
+        }
+    }
+}
+
+string readText(const string& message)
+{
+    string value;
+
+    while (true)
+    {
+        cout << message;
+        getline(cin, value);
+
+        if (value.empty())
+        {
+            cout << "Input cannot be empty! Try again.\n";
+        }
+        else
+        {
+            return value;
+        }
+    }
 }
 
 // Saves Day 1 master records in text files.
