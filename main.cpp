@@ -37,6 +37,21 @@ Location locations[MAX_LOCATIONS];
 int supplierCount = 0;
 Supplier suppliers[MAX_SUPPLIERS];
 
+const int MAX_RECEIPTS = 100;
+
+struct GoodsReceipt
+{
+    string receiptId;
+    int supplierId;
+    int itemId;
+    int receivedQuantity;
+    int acceptedQuantity;
+    int rejectedQuantity;
+};
+
+int receiptCount = 0;
+GoodsReceipt receipts[MAX_RECEIPTS];
+
 class Item {
 private:
     int id;
@@ -80,7 +95,9 @@ int stock[MAX_ITEMS] = {0};
 int readNumber(const string& message, int minimum);
 string readText(const string& message);
 void saveDayOneData();
-
+void addGoodsReceipt();
+void displayGoodsReceipts();
+void saveDayTwoData();
 int searchItem(int id)
 {
     for(int i = 0; i < itemCount; i++)
@@ -395,6 +412,148 @@ void saveDayOneData()
     cout << "Day 1 records saved successfully!\n";
 }
 
+void addGoodsReceipt()
+{
+    if (receiptCount >= MAX_RECEIPTS)
+    {
+        cout << "Receipt storage is full!\n";
+        return;
+    }
+
+    string receiptId = readText("Enter Receipt ID: ");
+
+    for (int i = 0; i < receiptCount; i++)
+    {
+        if (receipts[i].receiptId == receiptId)
+        {
+            cout << "Receipt ID already exists!\n";
+            return;
+        }
+    }
+
+    int supplierId = readNumber("Enter Supplier ID: ", 1);
+    bool supplierFound = false;
+
+    for (int i = 0; i < supplierCount; i++)
+    {
+        if (suppliers[i].supplierId == supplierId)
+        {
+            supplierFound = true;
+            break;
+        }
+    }
+
+    if (!supplierFound)
+    {
+        cout << "Supplier not found! Register supplier first.\n";
+        return;
+    }
+
+    int itemId = readNumber("Enter Item ID: ", 1);
+    int itemIndex = searchItem(itemId);
+
+    if (itemIndex == -1)
+    {
+        cout << "Item not found! Register item first.\n";
+        return;
+    }
+
+    int received = readNumber("Enter received quantity: ", 1);
+    int accepted = readNumber("Enter accepted quantity: ", 0);
+
+    if (accepted > received)
+    {
+        cout << "Accepted quantity cannot exceed received quantity.\n";
+        return;
+    }
+
+    int rejected = readNumber("Enter rejected quantity: ", 0);
+
+    if (accepted + rejected != received)
+    {
+        cout << "Accepted + rejected must equal received quantity.\n";
+        return;
+    }
+
+    receipts[receiptCount].receiptId = receiptId;
+    receipts[receiptCount].supplierId = supplierId;
+    receipts[receiptCount].itemId = itemId;
+    receipts[receiptCount].receivedQuantity = received;
+    receipts[receiptCount].acceptedQuantity = accepted;
+    receipts[receiptCount].rejectedQuantity = rejected;
+
+    receiptCount++;
+
+    // Only accepted goods are added to available stock.
+    stock[itemIndex] += accepted;
+
+    cout << "\nGoods receipt recorded successfully!\n";
+    cout << "Accepted quantity added to stock: " << accepted << "\n";
+    cout << "Rejected quantity: " << rejected << "\n";
+
+    saveDayOneData();
+    saveDayTwoData();
+}
+
+void displayGoodsReceipts()
+{
+    if (receiptCount == 0)
+    {
+        cout << "No goods receipts recorded yet.\n";
+        return;
+    }
+
+    cout << "\n========== GOODS RECEIPT DETAILS ==========\n";
+
+    for (int i = 0; i < receiptCount; i++)
+    {
+        cout << "\nReceipt ID: "
+             << receipts[i].receiptId << "\n";
+
+        cout << "Supplier ID: "
+             << receipts[i].supplierId << "\n";
+
+        cout << "Item ID: "
+             << receipts[i].itemId << "\n";
+
+        cout << "Received: "
+             << receipts[i].receivedQuantity << "\n";
+
+        cout << "Accepted: "
+             << receipts[i].acceptedQuantity << "\n";
+
+        cout << "Rejected: "
+             << receipts[i].rejectedQuantity << "\n";
+
+        cout << "------------------------------------------\n";
+    }
+}
+
+void saveDayTwoData()
+{
+    ofstream receiptFile("goods_receipts_day2.txt");
+
+    if (!receiptFile)
+    {
+        cout << "Unable to save goods receipt records.\n";
+        return;
+    }
+
+    receiptFile << receiptCount << "\n";
+
+    for (int i = 0; i < receiptCount; i++)
+    {
+        receiptFile << receipts[i].receiptId << "|"
+                    << receipts[i].supplierId << "|"
+                    << receipts[i].itemId << "|"
+                    << receipts[i].receivedQuantity << "|"
+                    << receipts[i].acceptedQuantity << "|"
+                    << receipts[i].rejectedQuantity << "\n";
+    }
+
+    cout << "Goods receipt records saved successfully!\n";
+}
+
 // Displays the main menu.
 void showMenu()
 {
@@ -409,9 +568,13 @@ void showMenu()
     cout << "8. Display suppliers\n";
     cout << "9. Save records\n";
     cout << "10. Sort items by ID\n";
+    cout << "11. Add Goods Receipt\n";
+    cout << "12. Display Goods Receipts\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
+
+
 
 // Main function.
 int main()
@@ -477,6 +640,13 @@ int main()
             case 10:
                 sortItems();
                 break;
+            case 11:
+                addGoodsReceipt();
+                break;
+
+            case 12:
+                displayGoodsReceipts();
+                break;  
                 
             case 0:
                 saveDayOneData();
