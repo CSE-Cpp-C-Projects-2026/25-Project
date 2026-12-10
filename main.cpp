@@ -20,6 +20,7 @@ struct Location
     string rack;
     string bin;
     int capacity;
+    int usedCapacity;
 };
 
 // Supplier details
@@ -47,6 +48,7 @@ struct GoodsReceipt
     int receivedQuantity;
     int acceptedQuantity;
     int rejectedQuantity;
+    int putAwayQuantity;
 };
 
 int receiptCount = 0;
@@ -213,6 +215,8 @@ void addLocation()
     locations[locationCount].capacity =
         readNumber("Enter bin capacity: ", 1);
 
+    locations[locationCount].usedCapacity = 0;
+
     locationCount++;
     saveDayOneData();
     cout << "Storage location added successfully!\n";
@@ -227,7 +231,7 @@ void displayLocations()
         return;
     }
 
-    cout << "\nLOCATION ID\tZONE\tRACK\tBIN\tCAPACITY\n";
+    cout << "\nLOCATION ID\tZONE\tRACK\tBIN\tCAPACITY\tUSED\tAVAILABLE\n";
 
     for (int i = 0; i < locationCount; i++)
     {
@@ -235,7 +239,10 @@ void displayLocations()
              << locations[i].zone << "\t"
              << locations[i].rack << "\t"
              << locations[i].bin << "\t"
-             << locations[i].capacity << "\n";
+             << locations[i].capacity << "\t"
+             << locations[i].usedCapacity << "\t"
+             << locations[i].capacity - locations[i].usedCapacity
+             << "\n";
     }
 }
 
@@ -397,7 +404,8 @@ void saveDayOneData()
                      << locations[i].zone << "|"
                      << locations[i].rack << "|"
                      << locations[i].bin << "|"
-                     << locations[i].capacity << "\n";
+                     << locations[i].capacity << "|"
+                     << locations[i].usedCapacity << "\n";
     }
 
     supplierFile << supplierCount << "\n";
@@ -484,12 +492,104 @@ void addGoodsReceipt()
 
     receiptCount++;
 
-    // Only accepted goods are added to available stock.
-    stock[itemIndex] += accepted;
-
     cout << "\nGoods receipt recorded successfully!\n";
     cout << "Accepted quantity added to stock: " << accepted << "\n";
     cout << "Rejected quantity: " << rejected << "\n";
+
+    saveDayOneData();
+    saveDayTwoData();
+}
+
+
+void putAwayGoods()
+{
+    if (receiptCount == 0 || locationCount == 0)
+    {
+        cout << "Please add a goods receipt and storage location first.\n";
+        return;
+    }
+
+    string receiptId = readText("Enter Receipt ID: ");
+    int receiptIndex = -1;
+
+    for (int i = 0; i < receiptCount; i++)
+    {
+        if (receipts[i].receiptId == receiptId)
+        {
+            receiptIndex = i;
+            break;
+        }
+    }
+
+    if (receiptIndex == -1)
+    {
+        cout << "Goods receipt not found!\n";
+        return;
+    }
+
+    int pending = receipts[receiptIndex].acceptedQuantity -
+                  receipts[receiptIndex].putAwayQuantity;
+
+    if (pending == 0)
+    {
+        cout << "All accepted goods have already been put away.\n";
+        return;
+    }
+
+    cout << "Pending quantity: " << pending << "\n";
+
+    string locationId = readText("Enter Location ID: ");
+    int locationIndex = -1;
+
+    for (int i = 0; i < locationCount; i++)
+    {
+        if (locations[i].locationId == locationId)
+        {
+            locationIndex = i;
+            break;
+        }
+    }
+
+    if (locationIndex == -1)
+    {
+        cout << "Storage location not found!\n";
+        return;
+    }
+
+    int quantity = readNumber("Enter quantity to put away: ", 1);
+
+    if (quantity > pending)
+    {
+        cout << "Quantity exceeds pending accepted goods!\n";
+        return;
+    }
+
+    int availableCapacity = locations[locationIndex].capacity -
+                            locations[locationIndex].usedCapacity;
+
+    if (quantity > availableCapacity)
+    {
+        cout << "Insufficient storage capacity!\n";
+        cout << "Available capacity: " << availableCapacity << "\n";
+        return;
+    }
+
+    int itemIndex = searchItem(receipts[receiptIndex].itemId);
+
+    if (itemIndex == -1)
+    {
+        cout << "Item record not found!\n";
+        return;
+    }
+
+    locations[locationIndex].usedCapacity += quantity;
+    receipts[receiptIndex].putAwayQuantity += quantity;
+    stock[itemIndex] += quantity;
+
+    cout << "\nGoods put away successfully!\n";
+    cout << "Quantity stored: " << quantity << "\n";
+    cout << "Location: " << locationId << "\n";
+    cout << "Available stock updated: " << stock[itemIndex] << "\n";
 
     saveDayOneData();
     saveDayTwoData();
@@ -525,6 +625,13 @@ void displayGoodsReceipts()
         cout << "Rejected: "
              << receipts[i].rejectedQuantity << "\n";
 
+        cout << "Put Away: "
+             << receipts[i].putAwayQuantity << "\n";
+
+        cout << "Pending Put Away: "
+             << receipts[i].acceptedQuantity -
+             receipts[i].putAwayQuantity << "\n";
+             
         cout << "------------------------------------------\n";
     }
 }
@@ -548,11 +655,14 @@ void saveDayTwoData()
                     << receipts[i].itemId << "|"
                     << receipts[i].receivedQuantity << "|"
                     << receipts[i].acceptedQuantity << "|"
-                    << receipts[i].rejectedQuantity << "\n";
+                    << receipts[i].rejectedQuantity << "|"
+                    << receipts[i].putAwayQuantity << "\n";
     }
 
     cout << "Goods receipt records saved successfully!\n";
 }
+
+void putAwayGoods();
 
 // Displays the main menu.
 void showMenu()
@@ -570,6 +680,7 @@ void showMenu()
     cout << "10. Sort items by ID\n";
     cout << "11. Add Goods Receipt\n";
     cout << "12. Display Goods Receipts\n";
+    cout << "13. Put Away Goods\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -647,7 +758,11 @@ int main()
             case 12:
                 displayGoodsReceipts();
                 break;  
-                
+              
+            case 13:
+                putAwayGoods();
+                break;
+
             case 0:
                 saveDayOneData();
                 cout << "Program closed. Thank you!\n";
