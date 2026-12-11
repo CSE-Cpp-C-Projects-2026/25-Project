@@ -511,6 +511,57 @@ void displayLocationUtilizationReport()
 }
 
 
+// Displays items that have reached their reorder level.
+void displayLowStockReport()
+{
+    if (itemCount == 0)
+    {
+        cout << "\nNo items available.\n";
+        return;
+    }
+
+    bool lowStockFound = false;
+
+    cout << "\n========== LOW STOCK ALERT REPORT ==========\n";
+
+    cout << left
+         << setw(12) << "Item ID"
+         << setw(25) << "Description"
+         << setw(18) << "Available Stock"
+         << setw(15) << "Reorder Level"
+         << "Status\n";
+
+    cout << "--------------------------------------------------------------------------\n";
+
+    for (int i = 0; i < itemCount; i++)
+    {
+        int availableStock = stock[i] - reservedStock[i];
+
+        if (availableStock < 0)
+            availableStock = 0;
+
+        if (availableStock <= items[i].getReorderLevel())
+        {
+            cout << left
+                 << setw(12) << items[i].getId()
+                 << setw(25) << items[i].getDescription()
+                 << setw(18) << availableStock
+                 << setw(15) << items[i].getReorderLevel()
+                 << "LOW STOCK - REORDER\n";
+
+            lowStockFound = true;
+        }
+    }
+
+    if (!lowStockFound)
+    {
+        cout << "\nAll items have sufficient stock.\n";
+    }
+
+    cout << "============================================\n";
+}
+
+
 // Displays all storage locations.
 void displayLocations()
 {
@@ -1441,6 +1492,7 @@ void showMenu()
     cout << "22. Transfer Stock Between Locations\n";
     cout << "23. View Stock Transfer History\n";
     cout << "24. Location Utilization Report\n";
+    cout << "25. Low Stock Alert Report\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -1854,6 +1906,10 @@ int main()
 
             case 24:
                 displayLocationUtilizationReport();
+                break;
+
+            case 25:
+                displayLowStockReport();
                 break;
 
             case 0:
