@@ -410,6 +410,60 @@ void transferStock()
 }
 
 
+// Displays the history of stock transfers.
+void displayStockTransferHistory()
+{
+    ifstream transferFile("stock_transfers.txt");
+
+    if (!transferFile)
+    {
+        cout << "\nNo stock transfer history found.\n";
+        return;
+    }
+
+    string line;
+    bool found = false;
+
+    cout << "\n========== STOCK TRANSFER HISTORY ==========\n";
+    cout << left
+         << setw(12) << "Item ID"
+         << setw(18) << "Source"
+         << setw(18) << "Destination"
+         << setw(12) << "Quantity" << "\n";
+
+    cout << "----------------------------------------------------------\n";
+
+    while (getline(transferFile, line))
+    {
+        if (line.empty())
+            continue;
+
+        stringstream ss(line);
+        string itemId, source, destination, quantity;
+
+        getline(ss, itemId, '|');
+        getline(ss, source, '|');
+        getline(ss, destination, '|');
+        getline(ss, quantity, '|');
+
+        cout << left
+             << setw(12) << itemId
+             << setw(18) << source
+             << setw(18) << destination
+             << setw(12) << quantity << "\n";
+
+        found = true;
+    }
+
+    if (!found)
+        cout << "No transfer records available.\n";
+
+    cout << "==========================================================\n";
+
+    transferFile.close();
+}
+
+
 // Displays all storage locations.
 void displayLocations()
 {
@@ -1338,6 +1392,7 @@ void showMenu()
     cout << "20. Display Dispatch Orders\n";
     cout << "21. Inventory Status Report\n";
     cout << "22. Transfer Stock Between Locations\n";
+    cout << "23. View Stock Transfer History\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -1743,6 +1798,10 @@ int main()
 
             case 22:
                 transferStock();
+                break;
+
+            case 23:
+                displayStockTransferHistory();
                 break;
 
             case 0:
