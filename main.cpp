@@ -4,6 +4,7 @@
 #include <fstream>
 #include <limits>
 #include <algorithm>
+#include <iomanip>
 using namespace std;
 
 const int MAX_ITEMS = 100;
@@ -54,6 +55,25 @@ struct GoodsReceipt
 int receiptCount = 0;
 GoodsReceipt receipts[MAX_RECEIPTS];
 
+const int MAX_ORDERS = 100;
+const int MAX_ORDER_LINES = 5;
+
+struct DispatchOrder
+{
+    string orderId;
+    string destination;
+    int itemIds[MAX_ORDER_LINES];
+    int quantities[MAX_ORDER_LINES];
+    int picked[MAX_ORDER_LINES];
+    int lineCount;
+    string status;
+};
+
+DispatchOrder orders[MAX_ORDERS];
+int orderCount = 0;
+
+int reservedStock[MAX_ITEMS] = {0};
+
 class Item {
 private:
     int id;
@@ -94,6 +114,8 @@ public:
 int itemCount = 0;
 Item items[MAX_ITEMS];
 int stock[MAX_ITEMS] = {0};
+// Stores the quantity of each item in each location.
+int stockAtLocation[MAX_ITEMS][MAX_LOCATIONS] = {};
 int readNumber(const string& message, int minimum);
 string readText(const string& message);
 void saveDayOneData();
@@ -101,6 +123,12 @@ void addGoodsReceipt();
 void displayGoodsReceipts();
 void saveDayTwoData();
 void adjustStock();
+void createDispatchOrder();
+void createPickingList();
+void packOrder();
+void dispatchOrder();
+void cancelOrder();
+void displayDispatchOrders();
 int searchItem(int id)
 {
     for(int i = 0; i < itemCount; i++)
@@ -584,7 +612,9 @@ void putAwayGoods()
 
     locations[locationIndex].usedCapacity += quantity;
     receipts[receiptIndex].putAwayQuantity += quantity;
+
     stock[itemIndex] += quantity;
+    stockAtLocation[itemIndex][locationIndex] += quantity;
 
     cout << "\nGoods put away successfully!\n";
     cout << "Quantity stored: " << quantity << "\n";
@@ -665,20 +695,54 @@ void saveDayTwoData()
 void putAwayGoods();
 
 
+
 void adjustStock()
 {
     int id = readNumber("Enter item ID: ", 1);
-    int index = searchItem(id);
+    int itemIndex = searchItem(id);
 
-    if (index == -1)
+    if (itemIndex == -1)
     {
         cout << "Item not found!\n";
         return;
     }
 
-    cout << "Current stock: " << stock[index] << "\n";
+    if (locationCount == 0)
+    {
+        cout << "Please register a storage location first.\n";
+        return;
+    }
 
-    cout << "1. Increase stock\n";
+    cout << "\nRegistered Locations:\n";
+
+    for (int i = 0; i < locationCount; i++)
+    {
+        cout << i + 1 << ". "
+             << locations[i].locationId
+             << " (Available capacity: "
+             << locations[i].capacity -
+                locations[i].usedCapacity << ")\n";
+    }
+
+    int locationChoice =
+        readNumber("Choose location number: ", 1);
+
+    if (locationChoice > locationCount)
+    {
+        cout << "Invalid location selection!\n";
+        return;
+    }
+
+    int locationIndex = locationChoice - 1;
+
+    cout << "\nCurrent total item stock: "
+         << stock[itemIndex] << "\n";
+
+    cout << "Stock at selected location: "
+         << stockAtLocation[itemIndex][locationIndex]
+         << "\n";
+
+    cout << "\n1. Increase stock\n";
     cout << "2. Decrease stock\n";
 
     int choice = readNumber("Enter your choice: ", 1);
@@ -694,19 +758,23 @@ void adjustStock()
 
     if (choice == 1)
     {
-        stock[index] += quantity;
-        cout << "Stock increased successfully!\n";
+        int availableCapacity =
+            locations[locationIndex].capacity -
+            locations[locationIndex].usedCapacity;
+
+        if (quantity > availableCapacity)
+        {
+            cout << "Insufficient location capacity!\n";
+            return;
+        }
     }
     else
     {
-        if (quantity > stock[index])
+        if (quantity > stockAtLocation[itemIndex][locationIndex])
         {
-            cout << "Insufficient stock for adjustment!\n";
+            cout << "Insufficient stock at this location!\n";
             return;
         }
-
-        stock[index] -= quantity;
-        cout << "Stock decreased successfully!\n";
     }
 
     ofstream file("stock_adjustments.txt", ios::app);
@@ -718,14 +786,322 @@ void adjustStock()
     }
 
     file << id << "|"
+         << locations[locationIndex].locationId << "|"
          << choice << "|"
          << quantity << "|"
          << reason << "\n";
 
+    if (!file)
+    {
+        cout << "Unable to write adjustment record!\n";
+        return;
+    }
+
+    if (choice == 1)
+    {
+        stock[itemIndex] += quantity;
+        stockAtLocation[itemIndex][locationIndex] += quantity;
+        locations[locationIndex].usedCapacity += quantity;
+
+        cout << "Stock increased successfully!\n";
+    }
+    else
+    {
+        stock[itemIndex] -= quantity;
+        stockAtLocation[itemIndex][locationIndex] -= quantity;
+        locations[locationIndex].usedCapacity -= quantity;
+
+        cout << "Stock decreased successfully!\n";
+    }
+
     saveDayOneData();
 
     cout << "Adjustment reason: " << reason << "\n";
-    cout << "Updated stock: " << stock[index] << "\n";
+    cout << "Updated total stock: "
+         << stock[itemIndex] << "\n";
+}
+
+
+int findOrder(string id)
+{
+    for (int i = 0; i < orderCount; i++)
+    {
+        if (orders[i].orderId == id)
+            return i;
+    }
+    return -1;
+}
+
+void createDispatchOrder()
+{
+    if (orderCount >= MAX_ORDERS)
+    {
+        cout << "Dispatch order storage is full!\n";
+        return;
+    }
+
+    string id = readText("Enter dispatch order ID: ");
+
+    if (findOrder(id) != -1)
+    {
+        cout << "Duplicate dispatch order ID!\n";
+        return;
+    }
+
+    string destination = readText("Enter destination: ");
+    int lines = readNumber("Enter number of different items (1-5): ", 1);
+
+    if (lines > MAX_ORDER_LINES)
+    {
+        cout << "Maximum 5 different items allowed.\n";
+        return;
+    }
+
+    DispatchOrder temp;
+    temp.orderId = id;
+    temp.destination = destination;
+    temp.lineCount = lines;
+    temp.status = "Pending";
+
+    for (int i = 0; i < lines; i++)
+    {
+        cout << "\nItem " << i + 1 << "\n";
+
+        int itemId = readNumber("Enter item ID: ", 1);
+        int index = searchItem(itemId);
+
+        if (index == -1)
+        {
+            cout << "Item not found. Order cancelled.\n";
+            return;
+        }
+
+        for (int j = 0; j < i; j++)
+        {
+            if (temp.itemIds[j] == itemId)
+            {
+                cout << "Duplicate item in this order!\n";
+                return;
+            }
+        }
+
+        int quantity = readNumber("Enter requested quantity: ", 1);
+
+        if (quantity > stock[index] - reservedStock[index])
+        {
+            cout << "Insufficient available stock!\n";
+            return;
+        }
+
+        temp.itemIds[i] = itemId;
+        temp.quantities[i] = quantity;
+        temp.picked[i] = 0;
+    }
+
+    // Reserve stock only after all lines are validated.
+    for (int i = 0; i < lines; i++)
+    {
+        int index = searchItem(temp.itemIds[i]);
+        reservedStock[index] += temp.quantities[i];
+    }
+
+    orders[orderCount] = temp;
+    orderCount++;
+
+    cout << "Dispatch order created successfully!\n";
+    cout << "Stock reserved for this order.\n";
+}
+
+void createPickingList()
+{
+    string id = readText("Enter order ID: ");
+    int index = findOrder(id);
+
+    if (index == -1)
+    {
+        cout << "Order not found!\n";
+        return;
+    }
+
+    if (orders[index].status != "Pending")
+    {
+        cout << "Picking list cannot be created for this status.\n";
+        return;
+    }
+
+    cout << "\n========== PICKING LIST ==========\n";
+    cout << "Order: " << id << "\n";
+    cout << "Destination: " << orders[index].destination << "\n";
+
+    for (int i = 0; i < orders[index].lineCount; i++)
+    {
+        cout << "Item ID: " << orders[index].itemIds[i]
+             << " | Required: " << orders[index].quantities[i]
+             << " | Picked: " << orders[index].picked[i] << "\n";
+    }
+
+    orders[index].status = "Picking";
+    cout << "Picking list generated successfully!\n";
+}
+
+void packOrder()
+{
+    string id = readText("Enter order ID: ");
+    int index = findOrder(id);
+
+    if (index == -1)
+    {
+        cout << "Order not found!\n";
+        return;
+    }
+
+    if (orders[index].status != "Picking")
+    {
+        cout << "Order is not in picking stage!\n";
+        return;
+    }
+
+    for (int i = 0; i < orders[index].lineCount; i++)
+    {
+        int itemIndex = searchItem(orders[index].itemIds[i]);
+
+        int remaining = orders[index].quantities[i] -
+                        orders[index].picked[i];
+
+        if (remaining > 0)
+        {
+            int quantity = readNumber(
+                "Enter quantity picked for item " +
+                to_string(orders[index].itemIds[i]) + ": ", 0);
+
+            if (quantity > remaining)
+            {
+                cout << "Picked quantity exceeds pending quantity!\n";
+                return;
+            }
+
+            orders[index].picked[i] += quantity;
+        }
+    }
+
+    for (int i = 0; i < orders[index].lineCount; i++)
+    {
+        if (orders[index].picked[i] != orders[index].quantities[i])
+        {
+            cout << "Picking is incomplete. Order remains in picking stage.\n";
+            return;
+        }
+    }
+
+    orders[index].status = "Packed";
+    cout << "All items picked and packed successfully!\n";
+}
+
+void dispatchOrder()
+{
+    string id = readText("Enter order ID: ");
+    int index = findOrder(id);
+
+    if (index == -1)
+    {
+        cout << "Order not found!\n";
+        return;
+    }
+
+    if (orders[index].status != "Packed")
+    {
+        cout << "Only packed orders can be dispatched!\n";
+        return;
+    }
+
+    for (int i = 0; i < orders[index].lineCount; i++)
+    {
+        int itemIndex = searchItem(orders[index].itemIds[i]);
+        int quantity = orders[index].quantities[i];
+
+        if (itemIndex == -1 ||
+            stock[itemIndex] < quantity ||
+            reservedStock[itemIndex] < quantity)
+        {
+            cout << "Stock validation failed. Dispatch stopped.\n";
+            return;
+        }
+    }
+
+    for (int i = 0; i < orders[index].lineCount; i++)
+    {
+        int itemIndex = searchItem(orders[index].itemIds[i]);
+        int quantity = orders[index].quantities[i];
+
+        stock[itemIndex] -= quantity;
+        reservedStock[itemIndex] -= quantity;
+    }
+
+    orders[index].status = "Dispatched";
+
+    cout << "Order dispatched successfully!\n";
+    cout << "Destination: " << orders[index].destination << "\n";
+
+    saveDayOneData();
+}
+
+void cancelOrder()
+{
+    string id = readText("Enter order ID: ");
+    int index = findOrder(id);
+
+    if (index == -1)
+    {
+        cout << "Order not found!\n";
+        return;
+    }
+
+    if (orders[index].status == "Dispatched" ||
+        orders[index].status == "Cancelled")
+    {
+        cout << "This order cannot be cancelled.\n";
+        return;
+    }
+
+    for (int i = 0; i < orders[index].lineCount; i++)
+    {
+        int itemIndex = searchItem(orders[index].itemIds[i]);
+
+        if (itemIndex != -1)
+        {
+            reservedStock[itemIndex] -= orders[index].quantities[i];
+        }
+    }
+
+    orders[index].status = "Cancelled";
+
+    cout << "Order cancelled successfully!\n";
+    cout << "Reserved stock released.\n";
+}
+
+void displayDispatchOrders()
+{
+    if (orderCount == 0)
+    {
+        cout << "No dispatch orders available.\n";
+        return;
+    }
+
+    cout << "\n========== DISPATCH ORDERS ==========\n";
+
+    for (int i = 0; i < orderCount; i++)
+    {
+        cout << "\nOrder ID: " << orders[i].orderId << "\n";
+        cout << "Destination: " << orders[i].destination << "\n";
+        cout << "Status: " << orders[i].status << "\n";
+
+        for (int j = 0; j < orders[i].lineCount; j++)
+        {
+            cout << "Item: " << orders[i].itemIds[j]
+                 << " | Required: " << orders[i].quantities[j]
+                 << " | Picked: " << orders[i].picked[j] << "\n";
+        }
+    }
 }
 
 
@@ -747,6 +1123,12 @@ void showMenu()
     cout << "12. Display Goods Receipts\n";
     cout << "13. Put Away Goods\n";
     cout << "14. Adjust Stock\n";
+    cout << "15. Create Dispatch Order\n";
+    cout << "16. Generate Picking List\n";
+    cout << "17. Pick and Pack Order\n";
+    cout << "18. Dispatch Order\n";
+    cout << "19. Cancel Dispatch Order\n";
+    cout << "20. Display Dispatch Orders\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -833,7 +1215,31 @@ int main()
             case 14:
                 adjustStock();
                 break;
+            
+            case 15:
+                createDispatchOrder();
+                break;
 
+            case 16:
+                createPickingList();
+                break;
+
+            case 17:
+                packOrder();
+                break;
+
+            case 18:
+                dispatchOrder();
+                break;
+
+            case 19:
+                cancelOrder();
+                break;
+
+            case 20:
+                displayDispatchOrders();
+                break;
+            
             case 0:
                 saveDayOneData();
                 saveDayTwoData();
