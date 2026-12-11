@@ -2048,6 +2048,103 @@ void manageTransactionBinaryFiles()
 }
 
 
+void saveLogToBinary(ofstream& binaryFile, const string& fileName)
+{
+    ifstream input(fileName);
+    string line;
+    int count = 0;
+
+    while (getline(input, line))
+        count++;
+
+    binaryFile.write((char*)&count, sizeof(count));
+
+    input.close();
+    input.open(fileName);
+
+    while (getline(input, line))
+        writeBinaryString(binaryFile, line);
+}
+
+bool restoreLogFromBinary(ifstream& binaryFile, const string& fileName)
+{
+    int count;
+
+    if (!binaryFile.read((char*)&count, sizeof(count)) ||
+        count < 0 || count > 100000)
+        return false;
+
+    ofstream output(fileName);
+
+    if (!output)
+        return false;
+
+    string line;
+
+    for (int i = 0; i < count; i++)
+    {
+        if (!readBinaryString(binaryFile, line))
+            return false;
+
+        output << line << "\n";
+    }
+
+    return output.good();
+}
+
+void manageStockMovementBinary()
+{
+    cout << "\n====== STOCK MOVEMENT BINARY STORAGE ======\n";
+    cout << "1. Save Stock Movement History\n";
+    cout << "2. Restore Stock Movement History\n";
+
+    int choice = readNumber("Enter choice: ", 1);
+
+    if (choice == 1)
+    {
+        ofstream binaryFile("warehouse_movements.dat", ios::binary);
+
+        if (!binaryFile)
+        {
+            cout << "Unable to create binary file.\n";
+            return;
+        }
+
+        saveLogToBinary(binaryFile, "stock_transfers.txt");
+        saveLogToBinary(binaryFile, "stock_adjustments.txt");
+
+        if (binaryFile.good())
+            cout << "Stock movement history saved successfully!\n";
+        else
+            cout << "Error saving stock movement history.\n";
+    }
+    else if (choice == 2)
+    {
+        ifstream binaryFile("warehouse_movements.dat", ios::binary);
+
+        if (!binaryFile)
+        {
+            cout << "Binary movement file not found.\n";
+            return;
+        }
+
+        if (!restoreLogFromBinary(binaryFile, "stock_transfers.txt"))
+        {
+            cout << "Unable to restore stock transfers.\n";
+            return;
+        }
+
+        if (!restoreLogFromBinary(binaryFile, "stock_adjustments.txt"))
+        {
+            cout << "Unable to restore stock adjustments.\n";
+            return;
+        }
+
+        cout << "Stock movement history restored successfully!\n";
+    }
+}
+
+
 // Displays the main menu.
 void showMenu()
 {
@@ -2087,6 +2184,7 @@ void showMenu()
     cout << "33. Data Backup and Restore\n";
     cout << "34. Binary File Persistence\n";
     cout << "35. Transaction Binary Persistence\n";
+    cout << "36. Stock Movement Binary Persistence\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -2974,6 +3072,10 @@ int main()
 
             case 35:
                 manageTransactionBinaryFiles();
+                break;
+
+            case 36:
+                manageStockMovementBinary();
                 break;
 
             case 0:
