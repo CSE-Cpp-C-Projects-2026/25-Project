@@ -1464,6 +1464,38 @@ void displayDispatchOrders()
 }
 
 
+// Displays the status of all dispatch orders.
+void displayDispatchStatusReport()
+{
+    if (orderCount == 0)
+    {
+        cout << "\nNo dispatch orders available.\n";
+        return;
+    }
+
+    cout << "\n========== DISPATCH STATUS REPORT ==========\n";
+
+    cout << left
+         << setw(15) << "Order ID"
+         << setw(25) << "Destination"
+         << setw(20) << "Status"
+         << "Items\n";
+
+    cout << "--------------------------------------------------------------------------\n";
+
+    for (int i = 0; i < orderCount; i++)
+    {
+        cout << left
+             << setw(15) << orders[i].orderId
+             << setw(25) << orders[i].destination
+             << setw(20) << orders[i].status
+             << orders[i].lineCount << "\n";
+    }
+
+    cout << "============================================\n";
+}
+
+
 // Displays items that are still pending for picking.
 void displayPendingPickingReport()
 {
@@ -1548,6 +1580,7 @@ void showMenu()
     cout << "24. Location Utilization Report\n";
     cout << "25. Low Stock Alert Report\n";
     cout << "26. Pending Picking Report\n";
+    cout << "27. Dispatch Status Report\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -1969,6 +2002,10 @@ int main()
 
             case 26:
                 displayPendingPickingReport();
+                break;
+
+            case 27:
+                displayDispatchStatusReport();
                 break;
 
             case 0:
