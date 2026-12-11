@@ -1924,6 +1924,7 @@ void showMenu()
     cout << "31. Available-to-Promise (ATP) Report\n";
     cout << "32. Pending Put-Away Report\n";
     cout << "33. Data Backup and Restore\n";
+    cout << "34. Binary File Persistence\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -2428,6 +2429,217 @@ void displayPendingPutAwayReport()
 }
 
 
+void writeBinaryString(ofstream& file, const string& value)
+{
+    int length = (int)value.length();
+    file.write((char*)&length, sizeof(length));
+    file.write(value.c_str(), length);
+}
+
+bool readBinaryString(ifstream& file, string& value)
+{
+    int length;
+
+    if (!file.read((char*)&length, sizeof(length)))
+        return false;
+
+    if (length < 0 || length > 10000)
+        return false;
+
+    value.resize(length);
+
+    if (length > 0 &&
+        !file.read(&value[0], length))
+        return false;
+
+    return true;
+}
+
+void manageBinaryPersistence()
+{
+    int choice;
+
+    cout << "\n========== BINARY FILE PERSISTENCE ==========\n";
+    cout << "1. Save Master Records to Binary File\n";
+    cout << "2. Load Master Records from Binary File\n";
+
+    choice = readNumber("Enter choice: ", 1);
+
+    if (choice == 1)
+    {
+        saveDayOneData();
+
+        ofstream file("warehouse_master.dat", ios::binary);
+
+        if (!file)
+        {
+            cout << "Unable to create binary file.\n";
+            return;
+        }
+
+        file.write((char*)&itemCount, sizeof(itemCount));
+
+        for (int i = 0; i < itemCount; i++)
+        {
+            int id = items[i].getId();
+            int reorder = items[i].getReorderLevel();
+
+            file.write((char*)&id, sizeof(id));
+            writeBinaryString(file, items[i].getDescription());
+            writeBinaryString(file, items[i].getUnit());
+            writeBinaryString(file, items[i].getBatch());
+            file.write((char*)&reorder, sizeof(reorder));
+            writeBinaryString(file, items[i].getStorage());
+
+            file.write((char*)&stock[i], sizeof(stock[i]));
+        }
+
+        file.write((char*)&locationCount, sizeof(locationCount));
+
+        for (int i = 0; i < locationCount; i++)
+        {
+            writeBinaryString(file, locations[i].locationId);
+            writeBinaryString(file, locations[i].zone);
+            writeBinaryString(file, locations[i].rack);
+            writeBinaryString(file, locations[i].bin);
+
+            file.write((char*)&locations[i].capacity,
+                       sizeof(int));
+
+            file.write((char*)&locations[i].usedCapacity,
+                       sizeof(int));
+        }
+
+        file.write((char*)&supplierCount, sizeof(supplierCount));
+
+        for (int i = 0; i < supplierCount; i++)
+        {
+            file.write((char*)&suppliers[i].supplierId,
+                       sizeof(int));
+
+            writeBinaryString(file, suppliers[i].name);
+            writeBinaryString(file, suppliers[i].contact);
+        }
+
+        for (int i = 0; i < itemCount; i++)
+        {
+            for (int j = 0; j < locationCount; j++)
+            {
+                file.write((char*)&stockAtLocation[i][j],
+                           sizeof(int));
+            }
+        }
+
+        if (file.good())
+            cout << "Master records saved in binary format successfully.\n";
+        else
+            cout << "Error while writing binary records.\n";
+    }
+    else if (choice == 2)
+    {
+        ifstream file("warehouse_master.dat", ios::binary);
+
+        if (!file)
+        {
+            cout << "Binary backup file not found.\n";
+            return;
+        }
+
+        int newItemCount, newLocationCount, newSupplierCount;
+
+        if (!file.read((char*)&newItemCount, sizeof(int)) ||
+            newItemCount < 0 || newItemCount > MAX_ITEMS)
+        {
+            cout << "Invalid binary item data.\n";
+            return;
+        }
+
+        for (int i = 0; i < newItemCount; i++)
+        {
+            int id, reorder, quantity;
+            string description, unit, batch, storage;
+
+            if (!file.read((char*)&id, sizeof(int)) ||
+                !readBinaryString(file, description) ||
+                !readBinaryString(file, unit) ||
+                !readBinaryString(file, batch) ||
+                !file.read((char*)&reorder, sizeof(int)) ||
+                !readBinaryString(file, storage) ||
+                !file.read((char*)&quantity, sizeof(int)))
+            {
+                cout << "Incomplete binary item data.\n";
+                return;
+            }
+
+            items[i] = Item(id, description, unit,
+                            batch, reorder, storage);
+
+            stock[i] = quantity;
+        }
+
+        if (!file.read((char*)&newLocationCount, sizeof(int)) ||
+            newLocationCount < 0 ||
+            newLocationCount > MAX_LOCATIONS)
+        {
+            cout << "Invalid location data.\n";
+            return;
+        }
+
+        for (int i = 0; i < newLocationCount; i++)
+        {
+            if (!readBinaryString(file, locations[i].locationId) ||
+                !readBinaryString(file, locations[i].zone) ||
+                !readBinaryString(file, locations[i].rack) ||
+                !readBinaryString(file, locations[i].bin) ||
+                !file.read((char*)&locations[i].capacity, sizeof(int)) ||
+                !file.read((char*)&locations[i].usedCapacity, sizeof(int)))
+            {
+                cout << "Incomplete location data.\n";
+                return;
+            }
+        }
+
+        if (!file.read((char*)&newSupplierCount, sizeof(int)) ||
+            newSupplierCount < 0 ||
+            newSupplierCount > MAX_SUPPLIERS)
+        {
+            cout << "Invalid supplier data.\n";
+            return;
+        }
+
+        for (int i = 0; i < newSupplierCount; i++)
+        {
+            if (!file.read((char*)&suppliers[i].supplierId, sizeof(int)) ||
+                !readBinaryString(file, suppliers[i].name) ||
+                !readBinaryString(file, suppliers[i].contact))
+            {
+                cout << "Incomplete supplier data.\n";
+                return;
+            }
+        }
+
+        for (int i = 0; i < newItemCount; i++)
+        {
+            for (int j = 0; j < newLocationCount; j++)
+            {
+                if (!file.read((char*)&stockAtLocation[i][j],
+                               sizeof(int)))
+                {
+                    cout << "Incomplete location stock data.\n";
+                    return;
+                }
+            }
+        }
+
+        itemCount = newItemCount;
+        locationCount = newLocationCount;
+        supplierCount = newSupplierCount;
+
+        cout << "Master records restored from binary file.\n";
+    }
+}
+
+
 // Main function.
 int main()
 {
@@ -2594,6 +2806,10 @@ int main()
                 manageDataBackup();
                 break;
             
+            case 34:
+                manageBinaryPersistence();
+                break;
+
             case 0:
                 saveDayOneData();
                 saveDayTwoData();
