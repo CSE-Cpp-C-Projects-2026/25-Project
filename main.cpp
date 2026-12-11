@@ -8,6 +8,9 @@
 #include <sstream>
 #include <cstdlib>
 #include <vector>
+#include <list>
+#include <set>
+#include <map>
 using namespace std;
 
 const int MAX_ITEMS = 100;
@@ -2254,6 +2257,72 @@ void performSTLInventoryAnalysis()
 }
 
 
+void performSTLContainerAnalysis()
+{
+    list<int> lowStockItems;
+    set<string> storageTypes;
+    map<string, int> locationUsage;
+
+    // Store low-stock item IDs using list.
+    for (int i = 0; i < itemCount; i++)
+    {
+        int available = stock[i] - reservedStock[i];
+
+        if (available < 0)
+            available = 0;
+
+        if (available <= items[i].getReorderLevel())
+            lowStockItems.push_back(items[i].getId());
+
+        storageTypes.insert(items[i].getStorage());
+    }
+
+    // Store location usage using map.
+    for (int i = 0; i < locationCount; i++)
+    {
+        locationUsage[locations[i].locationId] =
+            locations[i].usedCapacity;
+    }
+
+    cout << "\n====== STL CONTAINER ANALYSIS ======\n";
+
+    cout << "\nLow-stock item IDs (list):\n";
+
+    if (lowStockItems.empty())
+        cout << "No low-stock items.\n";
+    else
+    {
+        for (int id : lowStockItems)
+            cout << id << " ";
+        cout << "\n";
+    }
+
+    cout << "\nUnique storage types (set):\n";
+
+    if (storageTypes.empty())
+        cout << "No storage types available.\n";
+    else
+    {
+        for (const string& storage : storageTypes)
+            cout << storage << "\n";
+    }
+
+    cout << "\nLocation usage (map):\n";
+
+    if (locationUsage.empty())
+        cout << "No locations registered.\n";
+    else
+    {
+        for (const auto& entry : locationUsage)
+        {
+            cout << "Location: " << entry.first
+                 << " | Used Capacity: " << entry.second
+                 << "\n";
+        }
+    }
+}
+
+
 // Displays the main menu.
 void showMenu()
 {
@@ -2296,6 +2365,7 @@ void showMenu()
     cout << "36. Stock Movement Binary Persistence\n";
     cout << "37. Template Inventory Analysis\n";
     cout << "38. STL Inventory Analysis\n";
+    cout << "39. STL Container Operations\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -3195,6 +3265,10 @@ int main()
 
             case 38:
                 performSTLInventoryAnalysis();
+                break;
+
+            case 39:
+                performSTLContainerAnalysis();
                 break;
 
             case 0:
