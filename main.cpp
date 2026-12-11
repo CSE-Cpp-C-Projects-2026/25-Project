@@ -2323,6 +2323,64 @@ void performSTLContainerAnalysis()
 }
 
 
+void performWarehouseQueueAnalysis()
+{
+    queue<string> pendingOrders;
+    stack<string> recentDispatchedOrders;
+
+    // Add pending orders to the FIFO queue.
+    for (int i = 0; i < orderCount; i++)
+    {
+        if (orders[i].status != "Dispatched" &&
+            orders[i].status != "Cancelled")
+        {
+            pendingOrders.push(orders[i].orderId);
+        }
+
+        if (orders[i].status == "Dispatched")
+        {
+            recentDispatchedOrders.push(orders[i].orderId);
+        }
+    }
+
+    cout << "\n====== WAREHOUSE PROCESSING ======\n";
+
+    cout << "\nPending Dispatch Queue (FIFO):\n";
+
+    if (pendingOrders.empty())
+        cout << "No pending orders.\n";
+    else
+    {
+        queue<string> tempQueue = pendingOrders;
+
+        while (!tempQueue.empty())
+        {
+            cout << "Order ID: " << tempQueue.front() << "\n";
+            tempQueue.pop();
+        }
+    }
+
+    cout << "\nRecent Dispatched Orders (LIFO):\n";
+
+    if (recentDispatchedOrders.empty())
+        cout << "No dispatched orders available.\n";
+    else
+    {
+        stack<string> tempStack = recentDispatchedOrders;
+
+        while (!tempStack.empty())
+        {
+            cout << "Order ID: " << tempStack.top() << "\n";
+            tempStack.pop();
+        }
+    }
+
+    cout << "\nPending orders: " << pendingOrders.size() << "\n";
+    cout << "Dispatched orders: "
+         << recentDispatchedOrders.size() << "\n";
+}
+
+
 // Displays the main menu.
 void showMenu()
 {
