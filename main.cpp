@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <iomanip>
 #include <sstream>
+#include <cstdlib>
 using namespace std;
 
 const int MAX_ITEMS = 100;
@@ -1550,6 +1551,87 @@ void displayPendingPickingReport()
 }
 
 
+void displayDamagedStockReport()
+{
+    ifstream file("stock_adjustments.txt");
+
+    if (!file)
+    {
+        cout << "\nNo stock adjustment records found!\n";
+        return;
+    }
+
+    string line, idField, locationId;
+    string choiceField, quantityField, reason;
+
+    int totalDamagedQuantity = 0;
+    int damagedRecords = 0;
+
+    cout << "\n========== DAMAGED STOCK REPORT ==========\n";
+    cout << left
+         << setw(12) << "Item ID"
+         << setw(18) << "Description"
+         << setw(15) << "Location"
+         << setw(12) << "Quantity"
+         << "Reason\n";
+
+    cout << "---------------------------------------------------------------\n";
+
+    while (getline(file, line))
+    {
+        stringstream ss(line);
+
+        if (!getline(ss, idField, '|')) continue;
+        if (!getline(ss, locationId, '|')) continue;
+        if (!getline(ss, choiceField, '|')) continue;
+        if (!getline(ss, quantityField, '|')) continue;
+        if (!getline(ss, reason)) continue;
+
+        // Only stock decreases with a damage-related reason are counted.
+        if (choiceField != "2")
+            continue;
+
+        string searchReason = reason;
+
+        for (int i = 0; i < searchReason.length(); i++)
+        {
+            if (searchReason[i] >= 'A' && searchReason[i] <= 'Z')
+                searchReason[i] = searchReason[i] + 32;
+        }
+
+        if (searchReason.find("damage") == string::npos)
+            continue;
+
+        int id = atoi(idField.c_str());
+        int quantity = atoi(quantityField.c_str());
+        int index = searchItem(id);
+
+        cout << left
+             << setw(12) << id
+             << setw(18) << (index == -1 ? "Unknown item" : items[index].getDescription())
+             << setw(15) << locationId
+             << setw(12) << quantity
+             << reason << "\n";
+
+        totalDamagedQuantity += quantity;
+        damagedRecords++;
+    }
+
+    if (damagedRecords == 0)
+    {
+        cout << "\nNo damage-related stock adjustments found.\n";
+    }
+
+    cout << "\nTotal damaged quantity recorded: "
+         << totalDamagedQuantity << "\n";
+
+    cout << "Total damage records: " << damagedRecords << "\n";
+    cout << "==========================================\n";
+
+    file.close();
+}
+
+
 // Displays the main menu.
 void showMenu()
 {
@@ -1581,6 +1663,7 @@ void showMenu()
     cout << "25. Low Stock Alert Report\n";
     cout << "26. Pending Picking Report\n";
     cout << "27. Dispatch Status Report\n";
+    cout << "28. Damaged Stock Report\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -2006,6 +2089,10 @@ int main()
 
             case 27:
                 displayDispatchStatusReport();
+                break;
+
+            case 28:
+                displayDamagedStockReport();
                 break;
 
             case 0:
