@@ -250,6 +250,58 @@ void addLocation()
     cout << "Storage location added successfully!\n";
 }
 
+
+// Displays a complete inventory status report.
+void displayInventoryReport()
+{
+    if (itemCount == 0)
+    {
+        cout << "No inventory records available.\n";
+        return;
+    }
+
+    cout << "\n========== INVENTORY STATUS REPORT ==========\n";
+
+    for (int i = 0; i < itemCount; i++)
+    {
+        int availableStock = stock[i] - reservedStock[i];
+
+        if (availableStock < 0)
+            availableStock = 0;
+
+        cout << "\nItem ID          : " << items[i].getId();
+        cout << "\nDescription      : " << items[i].getDescription();
+        cout << "\nTotal Stock      : " << stock[i];
+        cout << "\nReserved Stock   : " << reservedStock[i];
+        cout << "\nAvailable Stock  : " << availableStock;
+        cout << "\nReorder Level    : " << items[i].getReorderLevel();
+
+        if (stock[i] <= items[i].getReorderLevel())
+            cout << "\nStock Status     : LOW STOCK - REORDER REQUIRED";
+        else
+            cout << "\nStock Status     : NORMAL";
+
+        cout << "\nLocation Details:\n";
+
+        for (int j = 0; j < locationCount; j++)
+        {
+            if (stockAtLocation[i][j] > 0)
+            {
+                cout << "  "
+                     << locations[j].locationId
+                     << " : "
+                     << stockAtLocation[i][j]
+                     << " units\n";
+            }
+        }
+
+        cout << "---------------------------------------------\n";
+    }
+
+    cout << "\n========== END OF INVENTORY REPORT ==========\n";
+}
+
+
 // Displays all storage locations.
 void displayLocations()
 {
@@ -1176,6 +1228,7 @@ void showMenu()
     cout << "18. Dispatch Order\n";
     cout << "19. Cancel Dispatch Order\n";
     cout << "20. Display Dispatch Orders\n";
+    cout << "21. Inventory Status Report\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -1575,6 +1628,10 @@ int main()
                 displayDispatchOrders();
                 break;
             
+            case 21:
+                displayInventoryReport();
+                break;
+
             case 0:
                 saveDayOneData();
                 saveDayTwoData();
