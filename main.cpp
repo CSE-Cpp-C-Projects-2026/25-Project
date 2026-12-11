@@ -1003,6 +1003,7 @@ void packOrder()
     cout << "All items picked and packed successfully!\n";
 }
 
+
 void dispatchOrder()
 {
     string id = readText("Enter order ID: ");
@@ -1020,10 +1021,12 @@ void dispatchOrder()
         return;
     }
 
+    // Validate stock before making changes
     for (int i = 0; i < orders[index].lineCount; i++)
     {
         int itemIndex = searchItem(orders[index].itemIds[i]);
         int quantity = orders[index].quantities[i];
+        int locationStock = 0;
 
         if (itemIndex == -1 ||
             stock[itemIndex] < quantity ||
@@ -1032,12 +1035,34 @@ void dispatchOrder()
             cout << "Stock validation failed. Dispatch stopped.\n";
             return;
         }
+
+        for (int loc = 0; loc < locationCount; loc++)
+        {
+            locationStock += stockAtLocation[itemIndex][loc];
+        }
+
+        if (locationStock < quantity)
+        {
+            cout << "Location-wise stock is insufficient. Dispatch stopped.\n";
+            return;
+        }
     }
 
+    // Deduct stock from storage locations
     for (int i = 0; i < orders[index].lineCount; i++)
     {
         int itemIndex = searchItem(orders[index].itemIds[i]);
         int quantity = orders[index].quantities[i];
+        int remaining = quantity;
+
+        for (int loc = 0; loc < locationCount && remaining > 0; loc++)
+        {
+            int take = min(stockAtLocation[itemIndex][loc], remaining);
+
+            stockAtLocation[itemIndex][loc] -= take;
+            locations[loc].usedCapacity -= take;
+            remaining -= take;
+        }
 
         stock[itemIndex] -= quantity;
         reservedStock[itemIndex] -= quantity;
@@ -1050,6 +1075,7 @@ void dispatchOrder()
 
     saveDayOneData();
 }
+
 
 void cancelOrder()
 {
