@@ -2204,6 +2204,52 @@ void displayStockLedgerReport()
 }
 
 
+void displayATPReport()
+{
+    if (itemCount == 0)
+    {
+        cout << "\nNo inventory items available.\n";
+        return;
+    }
+
+    cout << "\n========== AVAILABLE-TO-PROMISE REPORT ==========\n";
+
+    cout << left
+         << setw(12) << "Item ID"
+         << setw(20) << "Description"
+         << setw(14) << "Total Stock"
+         << setw(14) << "Reserved"
+         << setw(14) << "ATP"
+         << "Status\n";
+
+    cout << "--------------------------------------------------------------------------\n";
+
+    for (int i = 0; i < itemCount; i++)
+    {
+        int available = stock[i] - reservedStock[i];
+
+        if (available < 0)
+            available = 0;
+
+        cout << left
+             << setw(12) << items[i].getId()
+             << setw(20) << items[i].getDescription()
+             << setw(14) << stock[i]
+             << setw(14) << reservedStock[i]
+             << setw(14) << available;
+
+        if (available > 0)
+            cout << "Available for new orders\n";
+        else
+            cout << "Out of stock\n";
+    }
+
+    cout << "--------------------------------------------------------------------------\n";
+    cout << "ATP = Total Stock - Reserved Stock\n";
+    cout << "========== END OF ATP REPORT ==========\n";
+}
+
+
 // Main function.
 int main()
 {
@@ -2356,6 +2402,10 @@ int main()
 
             case 30:
                 displayStockLedgerReport();
+                break;
+
+            case 31:
+                displayATPReport();
                 break;
 
             case 0:
