@@ -276,7 +276,7 @@ void displayInventoryReport()
         cout << "\nAvailable Stock  : " << availableStock;
         cout << "\nReorder Level    : " << items[i].getReorderLevel();
 
-        if (stock[i] <= items[i].getReorderLevel())
+        if (availableStock <= items[i].getReorderLevel())
             cout << "\nStock Status     : LOW STOCK - REORDER REQUIRED";
         else
             cout << "\nStock Status     : NORMAL";
