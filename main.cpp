@@ -100,6 +100,7 @@ void saveDayOneData();
 void addGoodsReceipt();
 void displayGoodsReceipts();
 void saveDayTwoData();
+void adjustStock();
 int searchItem(int id)
 {
     for(int i = 0; i < itemCount; i++)
@@ -163,7 +164,6 @@ void displayItems()
         cout << "----------------------------------\n";
     }
 }
-
 // Updates existing item details.
 void updateItem()
 {
@@ -186,7 +186,6 @@ void updateItem()
     saveDayOneData();
 
 }
-
 // Adds a new warehouse location.
 void addLocation()
 {
@@ -489,11 +488,12 @@ void addGoodsReceipt()
     receipts[receiptCount].receivedQuantity = received;
     receipts[receiptCount].acceptedQuantity = accepted;
     receipts[receiptCount].rejectedQuantity = rejected;
+    receipts[receiptCount].putAwayQuantity = 0;
 
     receiptCount++;
 
     cout << "\nGoods receipt recorded successfully!\n";
-    cout << "Accepted quantity added to stock: " << accepted << "\n";
+    cout << "Accepted quantity pending put-away: "<< accepted << "\n";
     cout << "Rejected quantity: " << rejected << "\n";
 
     saveDayOneData();
@@ -664,6 +664,71 @@ void saveDayTwoData()
 
 void putAwayGoods();
 
+
+void adjustStock()
+{
+    int id = readNumber("Enter item ID: ", 1);
+    int index = searchItem(id);
+
+    if (index == -1)
+    {
+        cout << "Item not found!\n";
+        return;
+    }
+
+    cout << "Current stock: " << stock[index] << "\n";
+
+    cout << "1. Increase stock\n";
+    cout << "2. Decrease stock\n";
+
+    int choice = readNumber("Enter your choice: ", 1);
+
+    if (choice != 1 && choice != 2)
+    {
+        cout << "Invalid adjustment choice!\n";
+        return;
+    }
+
+    int quantity = readNumber("Enter quantity: ", 1);
+    string reason = readText("Enter adjustment reason: ");
+
+    if (choice == 1)
+    {
+        stock[index] += quantity;
+        cout << "Stock increased successfully!\n";
+    }
+    else
+    {
+        if (quantity > stock[index])
+        {
+            cout << "Insufficient stock for adjustment!\n";
+            return;
+        }
+
+        stock[index] -= quantity;
+        cout << "Stock decreased successfully!\n";
+    }
+
+    ofstream file("stock_adjustments.txt", ios::app);
+
+    if (!file)
+    {
+        cout << "Unable to save adjustment record!\n";
+        return;
+    }
+
+    file << id << "|"
+         << choice << "|"
+         << quantity << "|"
+         << reason << "\n";
+
+    saveDayOneData();
+
+    cout << "Adjustment reason: " << reason << "\n";
+    cout << "Updated stock: " << stock[index] << "\n";
+}
+
+
 // Displays the main menu.
 void showMenu()
 {
@@ -681,6 +746,7 @@ void showMenu()
     cout << "11. Add Goods Receipt\n";
     cout << "12. Display Goods Receipts\n";
     cout << "13. Put Away Goods\n";
+    cout << "14. Adjust Stock\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -746,6 +812,7 @@ int main()
 
             case 9:
                 saveDayOneData();
+                saveDayTwoData();
                 break;
             
             case 10:
@@ -762,9 +829,14 @@ int main()
             case 13:
                 putAwayGoods();
                 break;
+            
+            case 14:
+                adjustStock();
+                break;
 
             case 0:
                 saveDayOneData();
+                saveDayTwoData();
                 cout << "Program closed. Thank you!\n";
                 break;
 
