@@ -409,8 +409,8 @@ void saveDayOneData()
     ofstream itemFile("items_day1.txt");
     ofstream locationFile("locations_day1.txt");
     ofstream supplierFile("suppliers_day1.txt");
-
-    if (!itemFile || !locationFile || !supplierFile)
+    ofstream locationStockFile("location_stock.txt");
+    if (!itemFile || !locationFile || !supplierFile || !locationStockFile)
     {
         cout << "Unable to open files for saving.\n";
         return;
@@ -427,6 +427,20 @@ void saveDayOneData()
                  << items[i].getReorderLevel() << "|"
                  << items[i].getStorage() << "|"
                  << stock[i] << "\n";
+    }
+
+        // Save item-wise stock at each location
+    locationStockFile << itemCount << " "
+                      << locationCount << "\n";
+
+    for (int i = 0; i < itemCount; i++)
+    {
+        for (int j = 0; j < locationCount; j++)
+        {
+            locationStockFile << stockAtLocation[i][j] << " ";
+        }
+
+        locationStockFile << "\n";
     }
 
     locationFile << locationCount << "\n";
