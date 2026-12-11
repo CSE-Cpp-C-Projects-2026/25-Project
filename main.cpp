@@ -1887,6 +1887,167 @@ void manageDataBackup()
 }
 
 
+void manageTransactionBinaryFiles()
+{
+    int choice;
+
+    cout << "\n====== TRANSACTION BINARY PERSISTENCE ======\n";
+    cout << "1. Save Receipts and Dispatch Orders\n";
+    cout << "2. Restore Receipts and Dispatch Orders\n";
+
+    choice = readNumber("Enter choice: ", 1);
+
+    if (choice == 1)
+    {
+        saveDayTwoData();
+        saveDayThreeData();
+
+        ofstream file("warehouse_transactions.dat", ios::binary);
+
+        if (!file)
+        {
+            cout << "Unable to create transaction binary file.\n";
+            return;
+        }
+
+        // Save goods receipts
+        file.write((char*)&receiptCount, sizeof(int));
+
+        for (int i = 0; i < receiptCount; i++)
+        {
+            writeBinaryString(file, receipts[i].receiptId);
+
+            file.write((char*)&receipts[i].supplierId, sizeof(int));
+            file.write((char*)&receipts[i].itemId, sizeof(int));
+            file.write((char*)&receipts[i].receivedQuantity, sizeof(int));
+            file.write((char*)&receipts[i].acceptedQuantity, sizeof(int));
+            file.write((char*)&receipts[i].rejectedQuantity, sizeof(int));
+            file.write((char*)&receipts[i].putAwayQuantity, sizeof(int));
+        }
+
+        // Save dispatch orders
+        file.write((char*)&orderCount, sizeof(int));
+
+        for (int i = 0; i < orderCount; i++)
+        {
+            writeBinaryString(file, orders[i].orderId);
+            writeBinaryString(file, orders[i].destination);
+            writeBinaryString(file, orders[i].status);
+
+            file.write((char*)&orders[i].lineCount, sizeof(int));
+
+            for (int j = 0; j < orders[i].lineCount; j++)
+            {
+                file.write((char*)&orders[i].itemIds[j], sizeof(int));
+                file.write((char*)&orders[i].quantities[j], sizeof(int));
+                file.write((char*)&orders[i].picked[j], sizeof(int));
+            }
+        }
+
+        if (file.good())
+            cout << "Transaction records saved in binary format.\n";
+        else
+            cout << "Error writing transaction binary file.\n";
+    }
+    else if (choice == 2)
+    {
+        ifstream file("warehouse_transactions.dat", ios::binary);
+
+        if (!file)
+        {
+            cout << "Transaction binary file not found.\n";
+            return;
+        }
+
+        int newReceiptCount;
+        int newOrderCount;
+
+        if (!file.read((char*)&newReceiptCount, sizeof(int)) ||
+            newReceiptCount < 0 || newReceiptCount > MAX_RECEIPTS)
+        {
+            cout << "Invalid receipt data.\n";
+            return;
+        }
+
+        for (int i = 0; i < newReceiptCount; i++)
+        {
+            if (!readBinaryString(file, receipts[i].receiptId) ||
+                !file.read((char*)&receipts[i].supplierId, sizeof(int)) ||
+                !file.read((char*)&receipts[i].itemId, sizeof(int)) ||
+                !file.read((char*)&receipts[i].receivedQuantity, sizeof(int)) ||
+                !file.read((char*)&receipts[i].acceptedQuantity, sizeof(int)) ||
+                !file.read((char*)&receipts[i].rejectedQuantity, sizeof(int)) ||
+                !file.read((char*)&receipts[i].putAwayQuantity, sizeof(int)))
+            {
+                cout << "Incomplete receipt data.\n";
+                return;
+            }
+        }
+
+        if (!file.read((char*)&newOrderCount, sizeof(int)) ||
+            newOrderCount < 0 || newOrderCount > MAX_ORDERS)
+        {
+            cout << "Invalid dispatch order data.\n";
+            return;
+        }
+
+        for (int i = 0; i < newOrderCount; i++)
+        {
+            if (!readBinaryString(file, orders[i].orderId) ||
+                !readBinaryString(file, orders[i].destination) ||
+                !readBinaryString(file, orders[i].status) ||
+                !file.read((char*)&orders[i].lineCount, sizeof(int)))
+            {
+                cout << "Incomplete dispatch order data.\n";
+                return;
+            }
+
+            if (orders[i].lineCount < 0 ||
+                orders[i].lineCount > MAX_ORDER_LINES)
+            {
+                cout << "Invalid order line count.\n";
+                return;
+            }
+
+            for (int j = 0; j < orders[i].lineCount; j++)
+            {
+                if (!file.read((char*)&orders[i].itemIds[j], sizeof(int)) ||
+                    !file.read((char*)&orders[i].quantities[j], sizeof(int)) ||
+                    !file.read((char*)&orders[i].picked[j], sizeof(int)))
+                {
+                    cout << "Incomplete order item data.\n";
+                    return;
+                }
+            }
+        }
+
+        receiptCount = newReceiptCount;
+        orderCount = newOrderCount;
+
+        // Recalculate reserved stock.
+        for (int i = 0; i < MAX_ITEMS; i++)
+            reservedStock[i] = 0;
+
+        for (int i = 0; i < orderCount; i++)
+        {
+            if (orders[i].status != "Dispatched" &&
+                orders[i].status != "Cancelled")
+            {
+                for (int j = 0; j < orders[i].lineCount; j++)
+                {
+                    int index = searchItem(orders[i].itemIds[j]);
+
+                    if (index != -1)
+                        reservedStock[index] += orders[i].quantities[j];
+                }
+            }
+        }
+
+        cout << "Receipts and dispatch orders restored successfully.\n";
+    }
+}
+
+
 // Displays the main menu.
 void showMenu()
 {
@@ -1925,6 +2086,7 @@ void showMenu()
     cout << "32. Pending Put-Away Report\n";
     cout << "33. Data Backup and Restore\n";
     cout << "34. Binary File Persistence\n";
+    cout << "35. Transaction Binary Persistence\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -2808,6 +2970,10 @@ int main()
             
             case 34:
                 manageBinaryPersistence();
+                break;
+
+            case 35:
+                manageTransactionBinaryFiles();
                 break;
 
             case 0:
