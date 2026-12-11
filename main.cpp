@@ -1759,6 +1759,134 @@ void displayStockMovementSummary()
 }
 
 
+void displayPendingPutAwayReport()
+{
+    if (receiptCount == 0)
+    {
+        cout << "\nNo goods receipt records available.\n";
+        return;
+    }
+
+    bool found = false;
+
+    cout << "\n========== PENDING PUT-AWAY REPORT ==========\n";
+
+    cout << left
+         << setw(15) << "Receipt ID"
+         << setw(12) << "Item ID"
+         << setw(15) << "Accepted"
+         << setw(15) << "Put Away"
+         << "Pending\n";
+
+    cout << "----------------------------------------------------------------\n";
+
+    for (int i = 0; i < receiptCount; i++)
+    {
+        int pending = receipts[i].acceptedQuantity -
+                      receipts[i].putAwayQuantity;
+
+        if (pending > 0)
+        {
+            cout << left
+                 << setw(15) << receipts[i].receiptId
+                 << setw(12) << receipts[i].itemId
+                 << setw(15) << receipts[i].acceptedQuantity
+                 << setw(15) << receipts[i].putAwayQuantity
+                 << pending << "\n";
+
+            found = true;
+        }
+    }
+
+    if (!found)
+        cout << "All accepted goods have been put away.\n";
+
+    cout << "----------------------------------------------------------------\n";
+    cout << "========== END OF PENDING PUT-AWAY REPORT ==========\n";
+}
+
+
+bool copyBackupFile(const string& source, const string& destination)
+{
+    ifstream input(source.c_str(), ios::binary);
+
+    if (!input)
+        return false;
+
+    ofstream output(destination.c_str(), ios::binary | ios::trunc);
+
+    if (!output)
+        return false;
+
+    output << input.rdbuf();
+
+    return output.good();
+}
+
+void manageDataBackup()
+{
+    const string files[] = {
+        "items_day1.txt",
+        "locations_day1.txt",
+        "suppliers_day1.txt",
+        "location_stock.txt",
+        "goods_receipts_day2.txt",
+        "dispatch_orders.txt",
+        "stock_adjustments.txt",
+        "stock_transfers.txt"
+    };
+
+    const int fileCount = 8;
+    int choice;
+
+    cout << "\n========== DATA BACKUP AND RESTORE ==========\n";
+    cout << "1. Create Backup\n";
+    cout << "2. Restore Backup\n";
+
+    choice = readNumber("Enter your choice: ", 1);
+
+    if (choice == 1)
+    {
+        // Save the latest program data before backup.
+        saveDayOneData();
+        saveDayTwoData();
+        saveDayThreeData();
+
+        int successCount = 0;
+
+        for (int i = 0; i < fileCount; i++)
+        {
+            string backupName = files[i] + ".bak";
+
+            if (copyBackupFile(files[i], backupName))
+                successCount++;
+        }
+
+        cout << "\nBackup completed: "
+             << successCount << " of "
+             << fileCount << " files copied.\n";
+    }
+    else if (choice == 2)
+    {
+        int successCount = 0;
+
+        for (int i = 0; i < fileCount; i++)
+        {
+            string backupName = files[i] + ".bak";
+
+            if (copyBackupFile(backupName, files[i]))
+                successCount++;
+        }
+
+        cout << "\nRestore completed: "
+             << successCount << " of "
+             << fileCount << " files restored.\n";
+
+        cout << "Restart the program to load restored data.\n";
+    }
+}
+
+
 // Displays the main menu.
 void showMenu()
 {
@@ -1795,6 +1923,7 @@ void showMenu()
     cout << "30. Stock Ledger Report\n";
     cout << "31. Available-to-Promise (ATP) Report\n";
     cout << "32. Pending Put-Away Report\n";
+    cout << "33. Data Backup and Restore\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -2461,6 +2590,10 @@ int main()
                 displayPendingPutAwayReport();
                 break;
 
+            case 33:
+                manageDataBackup();
+                break;
+            
             case 0:
                 saveDayOneData();
                 saveDayTwoData();
