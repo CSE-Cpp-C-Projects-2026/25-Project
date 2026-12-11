@@ -464,6 +464,53 @@ void displayStockTransferHistory()
 }
 
 
+// Displays storage capacity and utilization of each location.
+void displayLocationUtilizationReport()
+{
+    if (locationCount == 0)
+    {
+        cout << "\nNo storage locations available.\n";
+        return;
+    }
+
+    cout << "\n========== LOCATION UTILIZATION REPORT ==========\n";
+
+    cout << left
+         << setw(15) << "Location ID"
+         << setw(15) << "Capacity"
+         << setw(15) << "Used"
+         << setw(15) << "Available"
+         << setw(15) << "Utilization" << "\n";
+
+    cout << "--------------------------------------------------------------------------\n";
+
+    for (int i = 0; i < locationCount; i++)
+    {
+        int available = locations[i].capacity -
+                        locations[i].usedCapacity;
+
+        double percentage = 0.0;
+
+        if (locations[i].capacity > 0)
+        {
+            percentage =
+                (static_cast<double>(locations[i].usedCapacity) /
+                 locations[i].capacity) * 100.0;
+        }
+
+        cout << left
+             << setw(15) << locations[i].locationId
+             << setw(15) << locations[i].capacity
+             << setw(15) << locations[i].usedCapacity
+             << setw(15) << available
+             << fixed << setprecision(2)
+             << percentage << "%\n";
+    }
+
+    cout << "============================================================\n";
+}
+
+
 // Displays all storage locations.
 void displayLocations()
 {
@@ -1393,6 +1440,7 @@ void showMenu()
     cout << "21. Inventory Status Report\n";
     cout << "22. Transfer Stock Between Locations\n";
     cout << "23. View Stock Transfer History\n";
+    cout << "24. Location Utilization Report\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -1802,6 +1850,10 @@ int main()
 
             case 23:
                 displayStockTransferHistory();
+                break;
+
+            case 24:
+                displayLocationUtilizationReport();
                 break;
 
             case 0:
