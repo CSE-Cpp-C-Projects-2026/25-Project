@@ -1632,6 +1632,133 @@ void displayDamagedStockReport()
 }
 
 
+void displayStockMovementSummary()
+{
+    if (itemCount == 0)
+    {
+        cout << "\nNo inventory items available.\n";
+        return;
+    }
+
+    int received[MAX_ITEMS] = {0};
+    int dispatched[MAX_ITEMS] = {0};
+    int transferred[MAX_ITEMS] = {0};
+    int increased[MAX_ITEMS] = {0};
+    int decreased[MAX_ITEMS] = {0};
+
+    // Calculate goods received and put away.
+    for (int i = 0; i < receiptCount; i++)
+    {
+        int index = searchItem(receipts[i].itemId);
+
+        if (index != -1)
+            received[index] += receipts[i].putAwayQuantity;
+    }
+
+    // Calculate quantities from completed dispatch orders.
+    for (int i = 0; i < orderCount; i++)
+    {
+        if (orders[i].status == "Dispatched")
+        {
+            for (int j = 0; j < orders[i].lineCount; j++)
+            {
+                int index = searchItem(orders[i].itemIds[j]);
+
+                if (index != -1)
+                    dispatched[index] += orders[i].quantities[j];
+            }
+        }
+    }
+
+    // Read stock transfer history.
+    ifstream transferFile("stock_transfers.txt");
+
+    if (transferFile)
+    {
+        string line;
+
+        while (getline(transferFile, line))
+        {
+            stringstream ss(line);
+            string idField, source, destination, quantityField;
+
+            getline(ss, idField, '|');
+            getline(ss, source, '|');
+            getline(ss, destination, '|');
+            getline(ss, quantityField, '|');
+
+            int index = searchItem(atoi(idField.c_str()));
+
+            if (index != -1)
+                transferred[index] += atoi(quantityField.c_str());
+        }
+
+        transferFile.close();
+    }
+
+    // Read stock adjustment history.
+    ifstream adjustmentFile("stock_adjustments.txt");
+
+    if (adjustmentFile)
+    {
+        string line;
+
+        while (getline(adjustmentFile, line))
+        {
+            stringstream ss(line);
+            string idField, location, choiceField, quantityField;
+
+            getline(ss, idField, '|');
+            getline(ss, location, '|');
+            getline(ss, choiceField, '|');
+            getline(ss, quantityField, '|');
+
+            int index = searchItem(atoi(idField.c_str()));
+            int quantity = atoi(quantityField.c_str());
+
+            if (index != -1)
+            {
+                if (choiceField == "1")
+                    increased[index] += quantity;
+                else if (choiceField == "2")
+                    decreased[index] += quantity;
+            }
+        }
+
+        adjustmentFile.close();
+    }
+
+    cout << "\n========== STOCK MOVEMENT SUMMARY ==========\n";
+
+    cout << left
+         << setw(10) << "Item ID"
+         << setw(18) << "Description"
+         << setw(10) << "Received"
+         << setw(12) << "Dispatched"
+         << setw(12) << "Transfers"
+         << setw(12) << "Increased"
+         << setw(12) << "Decreased"
+         << "Current\n";
+
+    cout << "------------------------------------------------------------------------------------------\n";
+
+    for (int i = 0; i < itemCount; i++)
+    {
+        cout << left
+             << setw(10) << items[i].getId()
+             << setw(18) << items[i].getDescription()
+             << setw(10) << received[i]
+             << setw(12) << dispatched[i]
+             << setw(12) << transferred[i]
+             << setw(12) << increased[i]
+             << setw(12) << decreased[i]
+             << stock[i] << "\n";
+    }
+
+    cout << "==========================================================================================\n";
+}
+
+
 // Displays the main menu.
 void showMenu()
 {
@@ -1664,6 +1791,7 @@ void showMenu()
     cout << "26. Pending Picking Report\n";
     cout << "27. Dispatch Status Report\n";
     cout << "28. Damaged Stock Report\n";
+    cout << "29. Stock Movement Summary Report\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -2093,6 +2221,10 @@ int main()
 
             case 28:
                 displayDamagedStockReport();
+                break;
+
+            case 29:
+                displayStockMovementSummary();
                 break;
 
             case 0:
