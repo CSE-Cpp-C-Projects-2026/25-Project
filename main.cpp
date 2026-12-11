@@ -1793,6 +1793,7 @@ void showMenu()
     cout << "28. Damaged Stock Report\n";
     cout << "29. Stock Movement Summary Report\n";
     cout << "30. Stock Ledger Report\n";
+    cout << "31. Available-to-Promise (ATP) Report\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
