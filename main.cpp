@@ -7,6 +7,7 @@
 #include <iomanip>
 #include <sstream>
 #include <cstdlib>
+#include <vector>
 using namespace std;
 
 const int MAX_ITEMS = 100;
@@ -2204,6 +2205,55 @@ void displayTemplateInventoryAnalysis()
 }
 
 
+void performSTLInventoryAnalysis()
+{
+    if (itemCount == 0)
+    {
+        cout << "No inventory items available.\n";
+        return;
+    }
+
+    vector<int> stockList;
+
+    for (int i = 0; i < itemCount; i++)
+        stockList.push_back(stock[i]);
+
+    sort(stockList.begin(), stockList.end());
+
+    int totalStock = 0;
+
+    for (int i = 0; i < stockList.size(); i++)
+        totalStock += stockList[i];
+
+    int highestStock =
+        *max_element(stockList.begin(), stockList.end());
+
+    int zeroStockCount =
+        count(stockList.begin(), stockList.end(), 0);
+
+    cout << "\n====== STL INVENTORY ANALYSIS ======\n";
+    cout << "Total item types : " << itemCount << "\n";
+    cout << "Total stock      : " << totalStock << "\n";
+    cout << "Highest stock    : " << highestStock << "\n";
+    cout << "Zero-stock items : " << zeroStockCount << "\n";
+
+    cout << "\nSorted stock quantities:\n";
+
+    for (int i = 0; i < stockList.size(); i++)
+        cout << stockList[i] << " ";
+
+    cout << "\n";
+
+    cout << "\nSearching for zero stock using STL find:\n";
+
+    if (find(stockList.begin(), stockList.end(), 0)
+        != stockList.end())
+        cout << "Items with zero stock are present.\n";
+    else
+        cout << "No zero-stock items found.\n";
+}
+
+
 // Displays the main menu.
 void showMenu()
 {
@@ -2245,6 +2295,7 @@ void showMenu()
     cout << "35. Transaction Binary Persistence\n";
     cout << "36. Stock Movement Binary Persistence\n";
     cout << "37. Template Inventory Analysis\n";
+    cout << "38. STL Inventory Analysis\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -3140,6 +3191,10 @@ int main()
 
             case 37:
                 displayTemplateInventoryAnalysis();
+                break;
+
+            case 38:
+                performSTLInventoryAnalysis();
                 break;
 
             case 0:
