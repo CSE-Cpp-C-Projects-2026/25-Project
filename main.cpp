@@ -1350,6 +1350,33 @@ void loadDayTwoData()
 
 void saveDayThreeData()
 {
+    ofstream orderFile("dispatch_orders.txt");
+
+    if (!orderFile)
+    {
+        cout << "Unable to save dispatch orders.\n";
+        return;
+    }
+
+    orderFile << orderCount << "\n";
+
+    for (int i = 0; i < orderCount; i++)
+    {
+        orderFile << orders[i].orderId << "|"
+                  << orders[i].destination << "|"
+                  << orders[i].lineCount << "|"
+                  << orders[i].status << "\n";
+
+        for (int j = 0; j < orders[i].lineCount; j++)
+        {
+            orderFile << orders[i].itemIds[j] << "|"
+                      << orders[i].quantities[j] << "|"
+                      << orders[i].picked[j] << "\n";
+        }
+    }
+
+    cout << "Dispatch orders saved successfully!\n";
+}
 
 void loadDayThreeData()
 {
@@ -1372,11 +1399,8 @@ void loadDayThreeData()
     if (orderCount > MAX_ORDERS)
         orderCount = MAX_ORDERS;
 
-    // Reset reserved stock before recalculating
     for (int i = 0; i < MAX_ITEMS; i++)
-    {
         reservedStock[i] = 0;
-    }
 
     for (int i = 0; i < orderCount; i++)
     {
@@ -1419,7 +1443,6 @@ void loadDayThreeData()
             orders[i].picked[j] = stoi(itemData[2]);
         }
 
-        // Restore reservations for active orders
         if (orders[i].status != "Dispatched" &&
             orders[i].status != "Cancelled")
         {
@@ -1428,43 +1451,13 @@ void loadDayThreeData()
                 int itemIndex = searchItem(orders[i].itemIds[j]);
 
                 if (itemIndex != -1)
-                {
                     reservedStock[itemIndex] +=
                         orders[i].quantities[j];
-                }
             }
         }
     }
 
     cout << "Dispatch orders loaded successfully!\n";
-}
-
-    ofstream orderFile("dispatch_orders.txt");
-
-    if (!orderFile)
-    {
-        cout << "Unable to save dispatch orders.\n";
-        return;
-    }
-
-    orderFile << orderCount << "\n";
-
-    for (int i = 0; i < orderCount; i++)
-    {
-        orderFile << orders[i].orderId << "|"
-                  << orders[i].destination << "|"
-                  << orders[i].lineCount << "|"
-                  << orders[i].status << "\n";
-
-        for (int j = 0; j < orders[i].lineCount; j++)
-        {
-            orderFile << orders[i].itemIds[j] << "|"
-                      << orders[i].quantities[j] << "|"
-                      << orders[i].picked[j] << "\n";
-        }
-    }
-
-    cout << "Dispatch orders saved successfully!\n";
 }
 
 
