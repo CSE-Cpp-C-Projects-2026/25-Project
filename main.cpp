@@ -5,6 +5,7 @@
 #include <limits>
 #include <algorithm>
 #include <iomanip>
+#include <sstream>
 using namespace std;
 
 const int MAX_ITEMS = 100;
@@ -1180,10 +1181,127 @@ void showMenu()
 }
 
 
+void loadDayOneData()
+{
+    string line, field;
+
+    // Load items
+    ifstream itemFile("items_day1.txt");
+
+    if (itemFile)
+    {
+        getline(itemFile, line);
+        itemCount = stoi(line);
+
+        if (itemCount > MAX_ITEMS)
+            itemCount = MAX_ITEMS;
+
+        for (int i = 0; i < itemCount; i++)
+        {
+            if (!getline(itemFile, line))
+                break;
+
+            stringstream ss(line);
+            string data[7];
+
+            for (int j = 0; j < 7; j++)
+                getline(ss, data[j], '|');
+
+            items[i] = Item(stoi(data[0]), data[1],
+                            data[2], data[3],
+                            stoi(data[4]), data[5]);
+
+            stock[i] = stoi(data[6]);
+        }
+    }
+
+    // Load storage locations
+    ifstream locationFile("locations_day1.txt");
+
+    if (locationFile)
+    {
+        getline(locationFile, line);
+        locationCount = stoi(line);
+
+        if (locationCount > MAX_LOCATIONS)
+            locationCount = MAX_LOCATIONS;
+
+        for (int i = 0; i < locationCount; i++)
+        {
+            if (!getline(locationFile, line))
+                break;
+
+            stringstream ss(line);
+            string data[6];
+
+            for (int j = 0; j < 6; j++)
+                getline(ss, data[j], '|');
+
+            locations[i].locationId = data[0];
+            locations[i].zone = data[1];
+            locations[i].rack = data[2];
+            locations[i].bin = data[3];
+            locations[i].capacity = stoi(data[4]);
+            locations[i].usedCapacity = stoi(data[5]);
+        }
+    }
+
+    // Load suppliers
+    ifstream supplierFile("suppliers_day1.txt");
+
+    if (supplierFile)
+    {
+        getline(supplierFile, line);
+        supplierCount = stoi(line);
+
+        if (supplierCount > MAX_SUPPLIERS)
+            supplierCount = MAX_SUPPLIERS;
+
+        for (int i = 0; i < supplierCount; i++)
+        {
+            if (!getline(supplierFile, line))
+                break;
+
+            stringstream ss(line);
+            string data[3];
+
+            for (int j = 0; j < 3; j++)
+                getline(ss, data[j], '|');
+
+            suppliers[i].supplierId = stoi(data[0]);
+            suppliers[i].name = data[1];
+            suppliers[i].contact = data[2];
+        }
+    }
+
+    // Load item-wise stock at each location
+    ifstream stockFile("location_stock.txt");
+
+    if (stockFile)
+    {
+        int savedItems = 0;
+        int savedLocations = 0;
+
+        stockFile >> savedItems >> savedLocations;
+
+        for (int i = 0; i < savedItems && i < itemCount; i++)
+        {
+            for (int j = 0;
+                 j < savedLocations && j < locationCount; j++)
+            {
+                stockFile >> stockAtLocation[i][j];
+            }
+        }
+    }
+
+    cout << "Saved Day 1 records loaded successfully!\n";
+}
+
 
 // Main function.
 int main()
 {
+    loadDayOneData();
     int choice;
 
     do
