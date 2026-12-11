@@ -1792,6 +1792,7 @@ void showMenu()
     cout << "27. Dispatch Status Report\n";
     cout << "28. Damaged Stock Report\n";
     cout << "29. Stock Movement Summary Report\n";
+    cout << "30. Stock Ledger Report\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -2077,6 +2078,132 @@ void loadDayThreeData()
 }
 
 
+void displayStockLedgerReport()
+{
+    if (itemCount == 0)
+    {
+        cout << "\nNo inventory items available.\n";
+        return;
+    }
+
+    cout << "\n================ STOCK LEDGER REPORT ================\n";
+
+    for (int i = 0; i < itemCount; i++)
+    {
+        cout << "\nItem ID     : " << items[i].getId();
+        cout << "\nDescription : " << items[i].getDescription();
+        cout << "\nCurrent Stock: " << stock[i] << "\n";
+
+        cout << "\n" << left
+             << setw(20) << "Transaction"
+             << setw(18) << "Reference"
+             << "Quantity\n";
+
+        cout << "--------------------------------------------------\n";
+
+        bool found = false;
+
+        // Goods received and put away
+        for (int j = 0; j < receiptCount; j++)
+        {
+            if (receipts[j].itemId == items[i].getId() &&
+                receipts[j].putAwayQuantity > 0)
+            {
+                cout << left
+                     << setw(20) << "Goods Received"
+                     << setw(18) << receipts[j].receiptId
+                     << "+" << receipts[j].putAwayQuantity << "\n";
+
+                found = true;
+            }
+        }
+
+        // Dispatched quantities
+        for (int j = 0; j < orderCount; j++)
+        {
+            if (orders[j].status == "Dispatched")
+            {
+                for (int k = 0; k < orders[j].lineCount; k++)
+                {
+                    if (orders[j].itemIds[k] == items[i].getId())
+                    {
+                        cout << left
+                             << setw(20) << "Goods Dispatched"
+                             << setw(18) << orders[j].orderId
+                             << "-" << orders[j].quantities[k] << "\n";
+
+                        found = true;
+                    }
+                }
+            }
+        }
+
+        // Stock adjustments
+        ifstream adjustmentFile("stock_adjustments.txt");
+        string line;
+
+        while (getline(adjustmentFile, line))
+        {
+            stringstream ss(line);
+            string id, location, choice, quantity, reason;
+
+            getline(ss, id, '|');
+            getline(ss, location, '|');
+            getline(ss, choice, '|');
+            getline(ss, quantity, '|');
+            getline(ss, reason);
+
+            if (atoi(id.c_str()) == items[i].getId())
+            {
+                cout << left
+                     << setw(20)
+                     << (choice == "1" ? "Stock Increased" : "Stock Decreased")
+                     << setw(18) << reason
+                     << (choice == "1" ? "+" : "-")
+                     << quantity << "\n";
+
+                found = true;
+            }
+        }
+
+        adjustmentFile.close();
+
+        // Stock transfers
+        ifstream transferFile("stock_transfers.txt");
+
+        while (getline(transferFile, line))
+        {
+            stringstream ss(line);
+            string id, source, destination, quantity;
+
+            getline(ss, id, '|');
+            getline(ss, source, '|');
+            getline(ss, destination, '|');
+            getline(ss, quantity, '|');
+
+            if (atoi(id.c_str()) == items[i].getId())
+            {
+                cout << left
+                     << setw(20) << "Stock Transfer"
+                     << setw(18) << (source + " to " + destination)
+                     << quantity << " (no total stock change)\n";
+
+                found = true;
+            }
+        }
+
+        transferFile.close();
+
+        if (!found)
+            cout << "No transaction history available.\n";
+
+        cout << "--------------------------------------------------\n";
+    }
+
+    cout << "\nStock ledger report generated successfully!\n";
+}
+
+
 // Main function.
 int main()
 {
@@ -2225,6 +2352,10 @@ int main()
 
             case 29:
                 displayStockMovementSummary();
+                break;
+
+            case 30:
+                displayStockLedgerReport();
                 break;
 
             case 0:
