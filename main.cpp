@@ -2145,6 +2145,65 @@ void manageStockMovementBinary()
 }
 
 
+template <class T>
+T findLargestValue(T values[], int size)
+{
+    if (size <= 0)
+        return T();
+
+    T largest = values[0];
+
+    for (int i = 1; i < size; i++)
+    {
+        if (values[i] > largest)
+            largest = values[i];
+    }
+
+    return largest;
+}
+
+template <class T>
+T calculateTotal(T values[], int size)
+{
+    T total = T();
+
+    for (int i = 0; i < size; i++)
+        total += values[i];
+
+    return total;
+}
+
+void displayTemplateInventoryAnalysis()
+{
+    if (itemCount == 0)
+    {
+        cout << "No inventory items available.\n";
+        return;
+    }
+
+    int stockValues[MAX_ITEMS];
+
+    for (int i = 0; i < itemCount; i++)
+        stockValues[i] = stock[i];
+
+    int totalStock = calculateTotal(stockValues, itemCount);
+    int highestStock = findLargestValue(stockValues, itemCount);
+
+    cout << "\n====== TEMPLATE INVENTORY ANALYSIS ======\n";
+    cout << "Number of item types : " << itemCount << "\n";
+    cout << "Total stock quantity : " << totalStock << "\n";
+    cout << "Highest item stock   : " << highestStock << "\n";
+
+    cout << "\nIndividual stock quantities:\n";
+
+    for (int i = 0; i < itemCount; i++)
+    {
+        cout << "Item ID: " << items[i].getId()
+             << " | Stock: " << stock[i] << "\n";
+    }
+}
+
+
 // Displays the main menu.
 void showMenu()
 {
@@ -2185,6 +2244,7 @@ void showMenu()
     cout << "34. Binary File Persistence\n";
     cout << "35. Transaction Binary Persistence\n";
     cout << "36. Stock Movement Binary Persistence\n";
+    cout << "37. Template Inventory Analysis\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -3076,6 +3136,10 @@ int main()
 
             case 36:
                 manageStockMovementBinary();
+                break;
+
+            case 37:
+                displayTemplateInventoryAnalysis();
                 break;
 
             case 0:
