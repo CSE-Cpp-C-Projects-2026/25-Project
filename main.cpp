@@ -1298,10 +1298,61 @@ void loadDayOneData()
 }
 
 
+void loadDayTwoData()
+{
+    ifstream receiptFile("goods_receipts_day2.txt");
+
+    if (!receiptFile)
+    {
+        cout << "No previous goods receipt records found.\n";
+        return;
+    }
+
+    string line;
+    getline(receiptFile, line);
+
+    if (line.empty())
+        return;
+
+    receiptCount = stoi(line);
+
+    if (receiptCount > MAX_RECEIPTS)
+        receiptCount = MAX_RECEIPTS;
+
+    for (int i = 0; i < receiptCount; i++)
+    {
+        if (!getline(receiptFile, line))
+        {
+            receiptCount = i;
+            break;
+        }
+
+        stringstream ss(line);
+        string data[7];
+
+        for (int j = 0; j < 7; j++)
+        {
+            getline(ss, data[j], '|');
+        }
+
+        receipts[i].receiptId = data[0];
+        receipts[i].supplierId = stoi(data[1]);
+        receipts[i].itemId = stoi(data[2]);
+        receipts[i].receivedQuantity = stoi(data[3]);
+        receipts[i].acceptedQuantity = stoi(data[4]);
+        receipts[i].rejectedQuantity = stoi(data[5]);
+        receipts[i].putAwayQuantity = stoi(data[6]);
+    }
+
+    cout << "Goods receipt records loaded successfully!\n";
+}
+
+
 // Main function.
 int main()
 {
     loadDayOneData();
+    loadDayTwoData();
     int choice;
 
     do
