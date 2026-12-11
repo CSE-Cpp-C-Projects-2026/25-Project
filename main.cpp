@@ -1464,6 +1464,60 @@ void displayDispatchOrders()
 }
 
 
+// Displays items that are still pending for picking.
+void displayPendingPickingReport()
+{
+    bool pendingFound = false;
+
+    cout << "\n========== PENDING PICKING REPORT ==========\n";
+
+    cout << left
+         << setw(15) << "Order ID"
+         << setw(18) << "Destination"
+         << setw(12) << "Item ID"
+         << setw(12) << "Required"
+         << setw(12) << "Picked"
+         << "Remaining\n";
+
+    cout << "--------------------------------------------------------------------------\n";
+
+    for (int i = 0; i < orderCount; i++)
+    {
+        if (orders[i].status == "Dispatched" ||
+            orders[i].status == "Cancelled")
+        {
+            continue;
+        }
+
+        for (int j = 0; j < orders[i].lineCount; j++)
+        {
+            int remaining = orders[i].quantities[j] -
+                            orders[i].picked[j];
+
+            if (remaining > 0)
+            {
+                cout << left
+                     << setw(15) << orders[i].orderId
+                     << setw(18) << orders[i].destination
+                     << setw(12) << orders[i].itemIds[j]
+                     << setw(12) << orders[i].quantities[j]
+                     << setw(12) << orders[i].picked[j]
+                     << remaining << "\n";
+
+                pendingFound = true;
+            }
+        }
+    }
+
+    if (!pendingFound)
+    {
+        cout << "\nNo pending picking items found.\n";
+    }
+
+    cout << "============================================\n";
+}
+
+
 // Displays the main menu.
 void showMenu()
 {
@@ -1493,6 +1547,7 @@ void showMenu()
     cout << "23. View Stock Transfer History\n";
     cout << "24. Location Utilization Report\n";
     cout << "25. Low Stock Alert Report\n";
+    cout << "26. Pending Picking Report\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -1910,6 +1965,10 @@ int main()
 
             case 25:
                 displayLowStockReport();
+                break;
+
+            case 26:
+                displayPendingPickingReport();
                 break;
 
             case 0:
