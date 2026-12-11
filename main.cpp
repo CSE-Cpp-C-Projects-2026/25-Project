@@ -341,6 +341,12 @@ void sortItems()
             {
                 swap(items[j], items[j + 1]);
                 swap(stock[j], stock[j + 1]);
+
+                for (int k = 0; k < locationCount; k++)
+                {
+                    swap(stockAtLocation[j][k],
+                    stockAtLocation[j + 1][k]);
+                }
             }
         }
     }
