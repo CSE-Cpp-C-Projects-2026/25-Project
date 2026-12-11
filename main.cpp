@@ -302,6 +302,114 @@ void displayInventoryReport()
 }
 
 
+// Transfers stock from one warehouse location to another.
+void transferStock()
+{
+    if (itemCount == 0 || locationCount < 2)
+    {
+        cout << "Add items and at least two locations first.\n";
+        return;
+    }
+
+    int itemId = readNumber("Enter Item ID: ", 1);
+    int itemIndex = searchItem(itemId);
+
+    if (itemIndex == -1)
+    {
+        cout << "Item not found!\n";
+        return;
+    }
+
+    cout << "\nAvailable Locations:\n";
+    for (int i = 0; i < locationCount; i++)
+    {
+        cout << locations[i].locationId
+             << " - Available capacity: "
+             << locations[i].capacity -
+                locations[i].usedCapacity << "\n";
+    }
+
+    string sourceId = readText("Enter source Location ID: ");
+    string destinationId =
+        readText("Enter destination Location ID: ");
+
+    int sourceIndex = -1;
+    int destinationIndex = -1;
+
+    for (int i = 0; i < locationCount; i++)
+    {
+        if (locations[i].locationId == sourceId)
+            sourceIndex = i;
+
+        if (locations[i].locationId == destinationId)
+            destinationIndex = i;
+    }
+
+    if (sourceIndex == -1 || destinationIndex == -1)
+    {
+        cout << "Invalid location ID!\n";
+        return;
+    }
+
+    if (sourceIndex == destinationIndex)
+    {
+        cout << "Source and destination cannot be the same.\n";
+        return;
+    }
+
+    int quantity = readNumber("Enter quantity to transfer: ", 1);
+
+    if (quantity > stockAtLocation[itemIndex][sourceIndex])
+    {
+        cout << "Insufficient stock at source location!\n";
+        return;
+    }
+
+    int availableCapacity =
+        locations[destinationIndex].capacity -
+        locations[destinationIndex].usedCapacity;
+
+    if (quantity > availableCapacity)
+    {
+        cout << "Insufficient capacity at destination!\n";
+        return;
+    }
+
+    ofstream transferFile("stock_transfers.txt", ios::app);
+
+    if (!transferFile)
+    {
+        cout << "Unable to record stock transfer.\n";
+        return;
+    }
+
+    // Update location-wise stock.
+    stockAtLocation[itemIndex][sourceIndex] -= quantity;
+    stockAtLocation[itemIndex][destinationIndex] += quantity;
+
+    // Update location capacity.
+    locations[sourceIndex].usedCapacity -= quantity;
+    locations[destinationIndex].usedCapacity += quantity;
+
+    // Total stock remains unchanged.
+    transferFile << itemId << "|"
+                 << sourceId << "|"
+                 << destinationId << "|"
+                 << quantity << "\n";
+
+    transferFile.close();
+
+    saveDayOneData();
+
+    cout << "\nStock transferred successfully!\n";
+    cout << "Item ID: " << itemId << "\n";
+    cout << "Quantity transferred: " << quantity << "\n";
+    cout << "From: " << sourceId << "\n";
+    cout << "To: " << destinationId << "\n";
+    cout << "Total stock remains: " << stock[itemIndex] << "\n";
+}
+
+
 // Displays all storage locations.
 void displayLocations()
 {
@@ -1229,6 +1337,7 @@ void showMenu()
     cout << "19. Cancel Dispatch Order\n";
     cout << "20. Display Dispatch Orders\n";
     cout << "21. Inventory Status Report\n";
+    cout << "22. Transfer Stock Between Locations\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -1630,6 +1739,10 @@ int main()
             
             case 21:
                 displayInventoryReport();
+                break;
+
+            case 22:
+                transferStock();
                 break;
 
             case 0:
