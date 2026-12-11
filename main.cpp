@@ -1348,11 +1348,132 @@ void loadDayTwoData()
 }
 
 
+void saveDayThreeData()
+{
+
+void loadDayThreeData()
+{
+    ifstream orderFile("dispatch_orders.txt");
+
+    if (!orderFile)
+    {
+        cout << "No previous dispatch orders found.\n";
+        return;
+    }
+
+    string line;
+    getline(orderFile, line);
+
+    if (line.empty())
+        return;
+
+    orderCount = stoi(line);
+
+    if (orderCount > MAX_ORDERS)
+        orderCount = MAX_ORDERS;
+
+    // Reset reserved stock before recalculating
+    for (int i = 0; i < MAX_ITEMS; i++)
+    {
+        reservedStock[i] = 0;
+    }
+
+    for (int i = 0; i < orderCount; i++)
+    {
+        if (!getline(orderFile, line))
+        {
+            orderCount = i;
+            break;
+        }
+
+        stringstream ss(line);
+        string data[4];
+
+        for (int j = 0; j < 4; j++)
+            getline(ss, data[j], '|');
+
+        orders[i].orderId = data[0];
+        orders[i].destination = data[1];
+        orders[i].lineCount = stoi(data[2]);
+        orders[i].status = data[3];
+
+        if (orders[i].lineCount > MAX_ORDER_LINES)
+            orders[i].lineCount = MAX_ORDER_LINES;
+
+        for (int j = 0; j < orders[i].lineCount; j++)
+        {
+            if (!getline(orderFile, line))
+            {
+                orders[i].lineCount = j;
+                break;
+            }
+
+            stringstream itemStream(line);
+            string itemData[3];
+
+            for (int k = 0; k < 3; k++)
+                getline(itemStream, itemData[k], '|');
+
+            orders[i].itemIds[j] = stoi(itemData[0]);
+            orders[i].quantities[j] = stoi(itemData[1]);
+            orders[i].picked[j] = stoi(itemData[2]);
+        }
+
+        // Restore reservations for active orders
+        if (orders[i].status != "Dispatched" &&
+            orders[i].status != "Cancelled")
+        {
+            for (int j = 0; j < orders[i].lineCount; j++)
+            {
+                int itemIndex = searchItem(orders[i].itemIds[j]);
+
+                if (itemIndex != -1)
+                {
+                    reservedStock[itemIndex] +=
+                        orders[i].quantities[j];
+                }
+            }
+        }
+    }
+
+    cout << "Dispatch orders loaded successfully!\n";
+}
+
+    ofstream orderFile("dispatch_orders.txt");
+
+    if (!orderFile)
+    {
+        cout << "Unable to save dispatch orders.\n";
+        return;
+    }
+
+    orderFile << orderCount << "\n";
+
+    for (int i = 0; i < orderCount; i++)
+    {
+        orderFile << orders[i].orderId << "|"
+                  << orders[i].destination << "|"
+                  << orders[i].lineCount << "|"
+                  << orders[i].status << "\n";
+
+        for (int j = 0; j < orders[i].lineCount; j++)
+        {
+            orderFile << orders[i].itemIds[j] << "|"
+                      << orders[i].quantities[j] << "|"
+                      << orders[i].picked[j] << "\n";
+        }
+    }
+
+    cout << "Dispatch orders saved successfully!\n";
+}
+
+
 // Main function.
 int main()
 {
     loadDayOneData();
     loadDayTwoData();
+    loadDayThreeData();
     int choice;
 
     do
@@ -1410,6 +1531,7 @@ int main()
             case 9:
                 saveDayOneData();
                 saveDayTwoData();
+                saveDayThreeData();
                 break;
             
             case 10:
@@ -1433,22 +1555,27 @@ int main()
             
             case 15:
                 createDispatchOrder();
+                saveDayThreeData();
                 break;
 
             case 16:
                 createPickingList();
+                saveDayThreeData();
                 break;
 
             case 17:
                 packOrder();
+                saveDayThreeData();
                 break;
 
             case 18:
                 dispatchOrder();
+                saveDayThreeData();
                 break;
 
             case 19:
                 cancelOrder();
+                saveDayThreeData();
                 break;
 
             case 20:
@@ -1458,6 +1585,7 @@ int main()
             case 0:
                 saveDayOneData();
                 saveDayTwoData();
+                saveDayThreeData();
                 cout << "Program closed. Thank you!\n";
                 break;
 
