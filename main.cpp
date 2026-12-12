@@ -2431,6 +2431,98 @@ void performExceptionHandlingDemo()
 }
 
 
+// Base class for warehouse records
+class WarehouseRecord
+{
+public:
+    virtual void displayRecord() = 0;
+
+    virtual ~WarehouseRecord()
+    {
+    }
+};
+
+// Derived class for inventory item details
+class ItemRecordView : public WarehouseRecord
+{
+private:
+    Item* item;
+
+public:
+    ItemRecordView(Item* i)
+    {
+        item = i;
+    }
+
+    void displayRecord() override
+    {
+        cout << "\n--- INVENTORY ITEM ---\n";
+        cout << "Item ID: " << item->getId() << "\n";
+        cout << "Description: " << item->getDescription() << "\n";
+        cout << "Unit: " << item->getUnit() << "\n";
+        cout << "Stock: " << stock[searchItem(item->getId())] << "\n";
+    }
+};
+
+// Derived class for dispatch order details
+class DispatchRecordView : public WarehouseRecord
+{
+private:
+    DispatchOrder* order;
+
+public:
+    DispatchRecordView(DispatchOrder* o)
+    {
+        order = o;
+    }
+
+    void displayRecord() override
+    {
+        cout << "\n--- DISPATCH ORDER ---\n";
+        cout << "Order ID: " << order->orderId << "\n";
+        cout << "Destination: " << order->destination << "\n";
+        cout << "Status: " << order->status << "\n";
+        cout << "Number of item lines: " << order->lineCount << "\n";
+    }
+};
+
+// Demonstrates inheritance and runtime polymorphism
+void performWarehousePolymorphism()
+{
+    cout << "\n===== WAREHOUSE RUNTIME POLYMORPHISM =====\n";
+
+    if (itemCount == 0 && orderCount == 0)
+    {
+        cout << "No inventory items or dispatch orders available.\n";
+        return;
+    }
+
+    WarehouseRecord* record;
+
+    cout << "\nINVENTORY RECORDS\n";
+
+    for (int i = 0; i < itemCount; i++)
+    {
+        ItemRecordView itemView(&items[i]);
+
+        record = &itemView;
+        record->displayRecord();
+    }
+
+    cout << "\nDISPATCH RECORDS\n";
+
+    for (int i = 0; i < orderCount; i++)
+    {
+        DispatchRecordView orderView(&orders[i]);
+
+        record = &orderView;
+        record->displayRecord();
+    }
+
+    cout << "\nRuntime polymorphism demonstration completed.\n";
+}
+
+
 // Displays the main menu.
 void showMenu()
 {
@@ -2476,6 +2568,7 @@ void showMenu()
     cout << "39. STL Container Operations\n";
     cout << "40. Warehouse Processing Queue\n";
     cout << "41. Exception Handling and Validation\n";
+    cout << "42. Inheritance and Runtime Polymorphism\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -3387,6 +3480,10 @@ int main()
 
             case 41:
                 performExceptionHandlingDemo();
+                break;
+
+            case 42:
+                performWarehousePolymorphism();
                 break;
 
             case 0:
