@@ -118,7 +118,26 @@ public:
         cout << "Reorder level: " << reorderLevel << endl;
         cout << "Storage: " << storage << endl;
     }
+    friend bool operator==(const Item& a, const Item& b);
+    friend ostream& operator<<(ostream& out, const Item& item);
 };
+
+bool operator==(const Item& a, const Item& b)
+{
+    return a.id == b.id;
+}
+
+ostream& operator<<(ostream& out, const Item& item)
+{
+    out << "Item ID: " << item.id << "\n";
+    out << "Description: " << item.description << "\n";
+    out << "Unit: " << item.unit << "\n";
+    out << "Batch: " << item.batch << "\n";
+    out << "Reorder Level: " << item.reorderLevel << "\n";
+    out << "Storage: " << item.storage << "\n";
+
+    return out;
+}
 
 int itemCount = 0;
 Item items[MAX_ITEMS];
@@ -3524,6 +3543,10 @@ int main()
 
             case 42:
                 performWarehousePolymorphism();
+                break;
+
+            case 43:
+                performItemOperatorOverloading();
                 break;
 
             case 0:
