@@ -150,6 +150,9 @@ void saveDayOneData();
 void addGoodsReceipt();
 void displayGoodsReceipts();
 void saveDayTwoData();
+void saveDayThreeData();
+void writeBinaryString(ofstream& file, const string& value);
+bool readBinaryString(ifstream& file, string& value);
 void adjustStock();
 void createDispatchOrder();
 void createPickingList();
@@ -3080,54 +3083,6 @@ void displayATPReport()
     cout << "========== END OF ATP REPORT ==========\n";
 }
 
-
-void displayPendingPutAwayReport()
-{
-    if (receiptCount == 0)
-    {
-        cout << "\nNo goods receipt records available.\n";
-        return;
-    }
-
-    bool found = false;
-
-    cout << "\n========== PENDING PUT-AWAY REPORT ==========\n";
-
-    cout << left
-         << setw(15) << "Receipt ID"
-         << setw(12) << "Item ID"
-         << setw(15) << "Accepted"
-         << setw(15) << "Put Away"
-         << "Pending\n";
-
-    cout << "----------------------------------------------------------------\n";
-
-    for (int i = 0; i < receiptCount; i++)
-    {
-        int pending = receipts[i].acceptedQuantity -
-                      receipts[i].putAwayQuantity;
-
-        if (pending > 0)
-        {
-            cout << left
-                 << setw(15) << receipts[i].receiptId
-                 << setw(12) << receipts[i].itemId
-                 << setw(15) << receipts[i].acceptedQuantity
-                 << setw(15) << receipts[i].putAwayQuantity
-                 << pending << "\n";
-
-            found = true;
-        }
-    }
-
-    if (!found)
-        cout << "All accepted goods have been put away.\n";
-
-    cout << "----------------------------------------------------------------\n";
-    cout << "========== END OF PENDING PUT-AWAY REPORT ==========\n";
-}
-
-
 void writeBinaryString(ofstream& file, const string& value)
 {
     int length = (int)value.length();
@@ -3535,10 +3490,6 @@ int main()
 
             case 41:
                 performExceptionHandlingDemo();
-                break;
-
-            case 42:
-                performWarehousePolymorphism();
                 break;
 
             case 42:
