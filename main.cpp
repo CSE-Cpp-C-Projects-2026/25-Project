@@ -2523,6 +2523,41 @@ void performWarehousePolymorphism()
 }
 
 
+void performItemOperatorOverloading()
+{
+    cout << "\n===== ITEM OPERATOR OVERLOADING =====\n";
+
+    if (itemCount < 2)
+    {
+        cout << "At least two items are required.\n";
+        return;
+    }
+
+    int firstId = readNumber("Enter first item ID: ", 1);
+    int secondId = readNumber("Enter second item ID: ", 1);
+
+    int firstIndex = searchItem(firstId);
+    int secondIndex = searchItem(secondId);
+
+    if (firstIndex == -1 || secondIndex == -1)
+    {
+        cout << "One or both item IDs were not found.\n";
+        return;
+    }
+
+    cout << "\nFIRST ITEM DETAILS\n";
+    cout << items[firstIndex];
+
+    cout << "\nSECOND ITEM DETAILS\n";
+    cout << items[secondIndex];
+
+    if (items[firstIndex] == items[secondIndex])
+        cout << "\nBoth IDs belong to the same item.\n";
+    else
+        cout << "\nThese are two different items.\n";
+}
+
+
 // Displays the main menu.
 void showMenu()
 {
@@ -2569,6 +2604,7 @@ void showMenu()
     cout << "40. Warehouse Processing Queue\n";
     cout << "41. Exception Handling and Validation\n";
     cout << "42. Inheritance and Runtime Polymorphism\n";
+    cout << "43. Item Operator Overloading\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -3480,6 +3516,10 @@ int main()
 
             case 41:
                 performExceptionHandlingDemo();
+                break;
+
+            case 42:
+                performWarehousePolymorphism();
                 break;
 
             case 42:
