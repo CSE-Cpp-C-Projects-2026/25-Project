@@ -13,6 +13,7 @@
 #include <map>
 #include <queue>
 #include <stack>
+#include <stdexcept>
 using namespace std;
 
 const int MAX_ITEMS = 100;
@@ -2383,6 +2384,52 @@ void performWarehouseQueueAnalysis()
 }
 
 
+void performExceptionHandlingDemo()
+{
+    cout << "\n====== EXCEPTION HANDLING ======\n";
+
+    try
+    {
+        if (itemCount == 0)
+            throw runtime_error("No inventory items are registered.");
+
+        int id = readNumber("Enter item ID: ", 1);
+
+        int index = searchItem(id);
+
+        if (index == -1)
+            throw runtime_error("Item ID does not exist.");
+
+        int availableStock = stock[index] - reservedStock[index];
+
+        if (availableStock < 0)
+            availableStock = 0;
+
+        int quantity = readNumber("Enter required quantity: ", 1);
+
+        if (quantity > availableStock)
+            throw out_of_range("Requested quantity exceeds available stock.");
+
+        cout << "\nStock validation successful!\n";
+        cout << "Item: " << items[index].getDescription() << "\n";
+        cout << "Available stock: " << availableStock << "\n";
+        cout << "Requested quantity: " << quantity << "\n";
+        cout << "Request can be fulfilled.\n";
+    }
+    catch (const out_of_range& e)
+    {
+        cout << "\nStock Error: " << e.what() << "\n";
+    }
+    catch (const exception& e)
+    {
+        cout << "\nValidation Error: " << e.what() << "\n";
+    }
+    catch (...)
+    {
+        cout << "\nUnknown error occurred.\n";
+    }
+}
+
 
 // Displays the main menu.
 void showMenu()
@@ -2428,6 +2475,7 @@ void showMenu()
     cout << "38. STL Inventory Analysis\n";
     cout << "39. STL Container Operations\n";
     cout << "40. Warehouse Processing Queue\n";
+    cout << "41. Exception Handling and Validation\n";
     cout << "0. Save and exit\n";
     cout << "==========================================\n";
 }
@@ -3335,6 +3383,10 @@ int main()
 
             case 40:
                 performWarehouseQueueAnalysis();
+                break;
+
+            case 41:
+                performExceptionHandlingDemo();
                 break;
 
             case 0:
